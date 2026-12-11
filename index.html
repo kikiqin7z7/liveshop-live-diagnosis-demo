@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LIVE Diagnosis Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shipped seller-center product, calm and dense (palette follows the merchant data tools: blue primary, teal comparison)
+   IDEA the post-LIVE report a seller opens on their phone or laptop the minute the stream ends
+   PICTURE the LIVE timeline cut into 5-minute slices, each slice graded against industry factors
+   COLOUR black app bar, white sidebar and cards on light grey, teal #009995 primary, violet peer series, green pass, red trouble
+   TYPE Inter Tight 700 for figures and titles, Inter for UI text
+   LAYOUT app bar, report header, score/radar/metrics row, timeline with slice detail, advice + action pack; stacks on phone */
+:root{color-scheme:light dark;--page:light-dark(#f4f5f7,#0e0e10);--bg:light-dark(#ffffff,#18181b);--panel:light-dark(#f5f6f7,#222226);--line:light-dark(#e8e9ec,#2f3036);--ink:light-dark(#161823,#ececf0);--muted:light-dark(#6b6f7b,#9a9ea8);--brand:light-dark(#009995,#2ec4bf);--pribg:light-dark(#e6f6f5,#123433);--good:light-dark(#16a34a,#4ade80);--goodbg:light-dark(#e9f8ef,#14301f);--bad:light-dark(#f53f3f,#ff6b66);--badbg:light-dark(#feeceb,#3a1e1f);--mid:light-dark(#ff8a00,#ffa940);--peer:light-dark(#7a5af8,#a48bff);--bar:light-dark(#cfe0ea,#2c3f4a);--hot:#fe2c55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--page);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(26px,3.4vw,36px);line-height:1.08;text-wrap:balance}
+h2{font-size:19px;line-height:1.2}
+h3{font-size:16px;line-height:1.3}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.bar{background:#000;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:0 max(2vw,16px);min-height:56px;position:sticky;top:0;z-index:6}
+.logo{display:flex;align-items:center;gap:9px;font:700 18px "Inter Tight",sans-serif;white-space:nowrap}
+.logo i{width:26px;height:26px;border-radius:7px;background:var(--brand);display:grid;place-items:center}
+.logo i::after{content:"";border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
+.logo small{font:500 17px Inter,sans-serif;color:#d6d6db;padding-left:12px;border-left:1px solid #3a3a40}
+.sp{flex:1}
+.demo{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border:1px dashed #4a4a52;border-radius:12px}
+.demo>span{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#9a9aa3}
+.seg{display:flex;background:#1d1d21;border:1px solid #33333a;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:#e6e6ea;padding:6px 12px;border-radius:8px;min-height:36px;font-weight:500;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+.bar select{background:#1d1d21;color:#fff;border-color:#33333a;min-height:38px;font-size:14px}
+.hic{position:relative;color:#e6e6ea;font-size:14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hic svg{width:20px;height:20px}
+.hic .rd{position:absolute;top:-1px;left:13px;width:8px;height:8px;border-radius:50%;background:var(--hot)}
+.av{width:32px;height:32px;border-radius:50%;background:#2b2b31;color:#fff;display:grid;place-items:center;font:600 12px Inter,sans-serif}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
+.side{position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;background:var(--bg);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.side[hidden]{display:none}
+.side .it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:9px 12px;border-radius:9px;font-size:14.5px;color:var(--ink);min-height:40px}
+.side .it svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.side .it.off{color:var(--muted);cursor:default}
+.side button.it:not(.off):hover{background:var(--panel)}
+.side .it[aria-current=page]{background:var(--pribg);color:var(--brand);font-weight:600}
+.side .it[aria-current=page] svg{color:var(--brand)}
+.side .sub{display:flex;flex-direction:column;gap:1px;margin:0 0 4px 28px;border-left:1px solid var(--line);padding-left:8px}
+.side .sub[hidden]{display:none}
+.side .sub button{border:0;background:none;text-align:left;padding:6px 10px;border-radius:8px;font-size:13.5px;color:var(--muted);min-height:32px}
+.side .sub button:hover{color:var(--ink);background:var(--panel)}
+.side .grp{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:14px 12px 4px}
+.side .dotn{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--hot)}
+.side [data-mode]{display:contents}
+.side [data-mode][hidden]{display:none}
+@media(max-width:860px){.shell{display:block}.side{position:sticky;top:0;height:auto;flex-direction:row;overflow-x:auto;padding:6px 10px;border-right:0;border-bottom:1px solid var(--line);z-index:4}.side .it.off,.side .grp,.side .sub,.side .dotn{display:none}.side .it{white-space:nowrap;width:auto;min-height:36px;padding:6px 12px}.bar{position:static;padding:8px 12px}.side .it{flex:none}}
+@media(max-width:600px){.hic,.av{display:none}.demo{flex:1 1 100%;flex-wrap:wrap}.demo .seg{flex:1}.demo .seg button{flex:1}.bar select{flex:1 1 100%}.bar .sp{display:none}}
+select{font:inherit;font-size:16px;min-height:42px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px max(3vw,16px) 40px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:flex-end;margin-bottom:18px}
+.meta{color:var(--muted);margin-top:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--pribg);color:var(--brand);font-weight:600;font-size:13px;white-space:nowrap}
+.chip.bad{background:var(--badbg);color:var(--bad)}
+.chip.grey{background:var(--panel);color:var(--muted)}
+.chip.ok{background:var(--goodbg);color:var(--good)}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px}
+.grid3{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.3fr) minmax(0,1.15fr);gap:14px}
+.big{font-size:clamp(56px,7vw,80px);line-height:.95}
+.big small{font-size:20px;color:var(--muted)}
+.cmp{display:grid;gap:8px;margin-top:14px}
+.cmp div{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.track{height:8px;border-radius:9px;background:var(--line);position:relative;margin-top:14px}
+.track b{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--bad)}
+.track i{position:absolute;top:-5px;width:2px;height:18px;background:var(--ink)}
+.fig{position:relative;min-height:250px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12.5px Inter,sans-serif;fill:var(--muted);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:12px;height:4px;border-radius:2px;background:var(--c);vertical-align:middle;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:500;font-size:13px;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up{color:var(--good)}.dn{color:var(--bad)}
+.sec{margin-top:16px}
+.tl{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:18px}
+.strip{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin-top:6px}
+.strip button{height:34px;border:0;border-radius:5px;position:relative;padding:0}
+.strip button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.strip button em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:9px;height:9px;border-radius:50%;border:2px solid var(--bg)}
+.ticks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));font-size:12px;color:var(--muted);margin-top:4px}
+.detail{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.q{border-left:3px solid var(--line);padding:4px 0 4px 12px;margin:12px 0;font-size:14px}
+.q span{display:block;color:var(--muted)}
+.fl{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;font-size:14px}
+.fl li{display:flex;gap:9px;align-items:flex-start}
+.fl b{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;margin-top:1px}
+.fl .p b{background:var(--good)}.fl .f b{background:var(--bad)}.fl .n{color:var(--muted)}.fl .n b{background:var(--peer)}
+.fl small{color:var(--muted)}
+.ai{background:var(--panel);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14px}
+.ai strong{color:var(--brand)}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.rec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:16px 0;border-top:1px solid var(--line)}
+.rec:first-of-type{border-top:0}
+.rk{font:700 30px/1 "Inter Tight",sans-serif;color:var(--brand);grid-row:span 4}
+.rec p{margin:4px 0;font-size:14px}
+.rec .lbl{color:var(--muted)}
+.ex{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;font-size:14px;margin-top:6px}
+.lnk{border:0;background:none;color:var(--brand);font-weight:600;padding:8px 0;min-height:40px;text-align:left}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button,.btn{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 12px;min-height:40px;font-size:14px;font-weight:500}
+.tabs button[aria-pressed=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.script{font-family:Inter,system-ui,sans-serif;line-height:1.6;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;white-space:pre-wrap;margin:0}
+.ck{list-style:none;padding:0;margin:8px 0 0}
+.ck label{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px;cursor:pointer}
+.ck input{width:20px;height:20px;accent-color:#009995;flex:none}
+.trk{display:grid;gap:8px;margin-top:6px;font-size:14px}
+.trk div{display:flex;justify-content:space-between;gap:10px}
+.toast{position:fixed;right:max(3vw,16px);top:76px;z-index:9;width:min(360px,calc(100% - 32px));background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(20,30,60,.16);padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;transition:transform .35s,opacity .35s}
+.toast[hidden]{display:none}
+.toast .dot{width:38px;height:38px;border-radius:10px;background:var(--brand);display:grid;place-items:center;color:#fff;font:700 13px "Inter Tight",sans-serif;grid-row:span 3}
+.toast .acts{display:flex;gap:8px;margin-top:8px}
+.btn{white-space:nowrap}
+.opsg{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+@media(max-width:1320px){.opsg{grid-template-columns:minmax(0,1fr)}}
+.btn.pri{background:var(--brand);color:#fff;border-color:var(--brand)}
+.flash{animation:fl 1.2s}
+@keyframes fl{0%,40%{box-shadow:0 0 0 4px var(--brand)}100%{box-shadow:0 0 0 0 transparent}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:14px}
+.kpis .num{font-size:34px;line-height:1.1}
+.kpis p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.hb{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin-top:10px}
+.hb i{grid-column:1/-1;height:10px;border-radius:9px;background:var(--line);position:relative}
+.hb i b{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--bad)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+tr.go{cursor:pointer}
+.hero{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,2fr);gap:14px}
+.qbadge{display:flex;align-items:center;gap:8px;width:100%;margin-top:14px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 10px;text-align:left;font-size:13.5px}
+.qbadge .mk{flex:none}
+.qbadge{flex-wrap:wrap}.qbadge>span:nth-child(2){flex:1;min-width:0}.qbadge em{font-style:normal;color:var(--brand);font-weight:600;flex-basis:100%;padding-left:28px}
+.top3{list-style:none;padding:0;margin:6px 0 0}
+.top3 li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.top3 li:first-child{border-top:0}
+.top3 .rk{grid-row:auto;font-size:26px;align-self:start;margin-top:2px}
+.top3 h3{font-size:15.5px;line-height:1.3}
+.top3 .cs{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.top3 p{margin:5px 0 0;font-size:13.5px;color:var(--muted)}
+.thb{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:4px 10px 4px 4px;font-size:13.5px;font-weight:600;color:var(--brand);white-space:nowrap}
+.thb img{width:34px;height:60px;object-fit:cover;border-radius:6px;display:block}
+.thb:hover{border-color:var(--brand)}
+.bd>summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:6px 14px;flex-wrap:wrap;list-style:none;font-size:15px}
+.bd>summary::-webkit-details-marker{display:none}
+.bd>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0}
+.bd[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.bdg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;margin-top:14px}
+.qm{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--muted);font:600 11px/1 Inter,sans-serif;padding:0;margin-left:5px;vertical-align:2px;cursor:help;letter-spacing:0}
+.qm::after{content:"";position:absolute;inset:-9px}
+.qm:hover,.qm[aria-expanded=true]{color:#fff;background:var(--brand);border-color:var(--brand)}
+h2 .qm,h3 .qm{vertical-align:3px}
+.pop{position:fixed;z-index:30;width:min(310px,calc(100vw - 16px));background:#161823;color:#e9e9ee;border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.45;box-shadow:0 14px 34px rgba(0,0,0,.28)}
+.pop[hidden]{display:none}
+.pop>b{display:block;color:#fff;font-size:14px;margin-bottom:4px}
+.pop dl{margin:0;display:grid;gap:6px}.pop dt{color:#5ee0d9;font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase}.pop dd{margin:0}
+.pop p{margin:0}.pop p+p{margin-top:6px}
+.dlg{border:0;padding:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(900px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 48px);box-shadow:0 24px 60px rgba(0,0,0,.32);overflow:hidden}
+.dlg::backdrop{background:rgba(10,10,14,.58)}
+.dlg[open]{animation:dlgin .18s ease-out}
+@keyframes dlgin{from{opacity:0;transform:translateY(10px) scale(.985)}}
+.dlg.sm{width:min(600px,calc(100vw - 32px))}
+.dlgIn{display:flex;flex-direction:column;max-height:calc(100vh - 48px)}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:19px;flex:1;min-width:0}
+.dh .dot{width:32px;height:32px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font:700 12px "Inter Tight",sans-serif;flex:none}
+.dx{border:0;background:var(--panel);color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:15px;flex:none}
+.db{padding:18px;overflow:auto}
+.df{display:flex;align-items:center;gap:8px 10px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+.df .sp{flex:1}
+.btn:disabled{opacity:.45;cursor:default}
+body:has(.dlg[open]){overflow:hidden}
+.lb{display:grid;grid-template-columns:minmax(0,240px) minmax(0,240px) minmax(0,1fr);gap:16px;align-items:start}
+.lb.solo{grid-template-columns:minmax(0,270px) minmax(0,1fr)}
+.lb .frm .bx span{font-size:11.5px}
+.lb .q{margin:10px 0}
+.lb .fix{background:var(--pribg);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.lb .fix>b{color:var(--brand)}
+.lb .fix.ok{background:var(--goodbg)}.lb .fix.ok>b{color:var(--good)}
+.lb .fix p{margin:4px 0 0}
+.frm.zoom{cursor:zoom-in}
+.fld{margin-top:14px}
+.fld>label,.fld>.lab{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:7px 12px;min-height:38px;font-size:14px}
+.opts button[aria-checked=true]{border-color:var(--brand);background:var(--pribg);color:var(--brand);font-weight:600}
+.frow{display:flex;flex-wrap:wrap;gap:4px 22px}
+textarea{width:100%;font:inherit;font-size:15px;line-height:1.5;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);color:var(--ink);resize:vertical;min-height:165px}
+textarea:focus{outline:2px solid var(--brand);outline-offset:0;border-color:transparent}
+.ctx{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.att{display:grid;gap:4px}
+.att label{display:flex;align-items:center;gap:10px;font-size:14px;padding:4px 0;cursor:pointer}
+.att input{width:18px;height:18px;accent-color:#009995}
+.snack{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:25;background:#161823;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 30px rgba(0,0,0,.28);font-size:14px;width:max-content;max-width:calc(100% - 32px);animation:dlgin .2s ease-out}
+.snack[hidden]{display:none}
+.snack span{padding:6px 0}
+.snack button{border:0;background:none;color:#5ee0d9;font-weight:600;min-height:34px;padding:0 8px}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr)}.bdg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.lb,.lb.solo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lb .lbt{grid-column:1/-1}}
+@media(max-width:600px){.top3 li{grid-template-columns:auto minmax(0,1fr)}.top3 .thb{grid-column:2;justify-self:start}.dlg,.dlg.sm{width:100vw;max-height:92vh;margin:auto 0 0;border-radius:16px 16px 0 0}.dlgIn{max-height:92vh}.dh h2{font-size:17px}.df .meta{order:-1;flex:1 1 100%;text-align:center}.kh{display:none}#lbTl{flex:1}}
+@media(prefers-reduced-motion:reduce){.dlg[open],.snack{animation:none}}
+tr.go:hover td{background:var(--bg)}
+.foot{color:var(--muted);font-size:13px;margin-top:22px}
+.qc{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:22px;margin-top:8px}
+.qt td{padding:7px 6px}
+.qt tr.grp td{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.03em;text-transform:uppercase;padding:14px 6px 4px;border-bottom:1px solid var(--line)}
+.qt .rn{color:var(--muted);font-variant-numeric:tabular-nums;width:2.2em}
+.qt small{color:var(--muted)}
+.qt tr.on td{background:var(--pribg)}
+.mk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;color:#fff;background:var(--bad)}
+.mk.p{background:var(--good)}
+.fx{border:0;background:none;padding:2px 0;text-align:left;text-decoration:underline dotted var(--muted);text-underline-offset:4px}
+.fx:hover{color:var(--brand)}
+.verdict{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:12px;padding:14px 16px}
+.verdict.ok{border-left-color:var(--good)}
+.verdict h3{font-size:18px}
+.verdict .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:6px}
+.hist{display:flex;gap:6px;margin:8px 0 6px;align-items:flex-end}
+.hist i{width:30px;height:30px;border-radius:8px;background:var(--line);display:grid;place-items:center;font:normal 600 12px Inter,sans-serif;color:var(--muted)}
+.hist i.q{background:var(--good);color:#fff}
+.hist i.cur{outline:2px solid var(--ink);outline-offset:2px}
+.tiers{display:grid;gap:6px;margin-top:8px}
+.tiers div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px}
+.tiers div.on{border-color:var(--brand);background:var(--pribg)}
+.tiers b{display:block}
+.tiers span{color:var(--muted);font-size:13px}
+.focus{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;background:var(--pribg);border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:12px;font-size:14px}
+.focus[hidden]{display:none}
+@media(max-width:960px){.qc{grid-template-columns:minmax(0,1fr)}}
+.tl{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:960px){.tl{grid-template-columns:minmax(0,1fr)}}
+.moments{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,150px));gap:10px;margin:6px 0 18px}
+.mo{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:6px;text-align:left;display:grid;gap:6px;align-content:start}
+.mo[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.mo .t{font-size:13px;font-weight:600;line-height:1.25;display:flex;gap:6px;align-items:baseline}
+.mo .bx span{display:none}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.dot.good{background:var(--good)}
+.frm{position:relative;margin:0;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:linear-gradient(165deg,var(--pribg),var(--panel) 70%);border:1px solid var(--line)}
+.frm img{width:100%;height:100%;object-fit:cover;display:block}
+.frm .ph{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;color:var(--muted);font-size:12px;text-align:center;padding:8px}
+.frm .ph i{width:30px;height:30px;border-radius:50%;background:var(--bg);border:1px solid var(--line);display:grid;place-items:center}
+.frm .ph i::after{content:"";border-left:9px solid var(--muted);border-top:6px solid transparent;border-bottom:6px solid transparent;margin-left:3px}
+.frm .tc{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px}
+.frm .bx{position:absolute;border:2px solid var(--bad);border-radius:6px;background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.frm .bx.good{border-color:var(--good);background:color-mix(in srgb,var(--good) 8%,transparent)}
+.frm .bx span{position:absolute;left:-2px;top:-2px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:600;line-height:1.3;padding:1px 5px;border-radius:5px 0 5px 0;max-width:calc(100% + 4px)}
+.frm .bx.good span{background:var(--good)}
+.frm figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;background:linear-gradient(transparent,rgba(0,0,0,.72));color:#fff;font-size:12px;font-weight:600}
+.frm.bad{box-shadow:inset 0 -3px 0 var(--bad)}.frm.good{box-shadow:inset 0 -3px 0 var(--good)}
+.dg{display:grid;grid-template-columns:minmax(110px,.85fr) minmax(0,1.15fr);gap:14px;align-items:start}
+.dg .q{margin:10px 0}
+.ann{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:12.5px;line-height:1.3}
+.ann li{padding-left:10px;border-left:3px solid var(--bad)}
+.ann li.good{border-left-color:var(--good)}
+.ann b{color:var(--muted);font-weight:500}
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.pill{font-size:12.5px;padding:2px 8px;border-radius:99px;background:var(--goodbg);color:var(--good);font-weight:500;white-space:nowrap}
+.pill.f{background:var(--badbg);color:var(--bad)}
+.vs{display:grid;grid-template-columns:110px 110px minmax(0,1fr);gap:10px;margin-top:10px;align-items:start}
+.vs p{font-size:14px}
+details{margin-top:2px;font-size:14px}
+summary{cursor:pointer;color:var(--muted);font-weight:500;min-height:32px;display:flex;align-items:center}
+@media(max-width:600px){.vs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vs .vtx{grid-column:1/-1}.dg{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}}
+@media(max-width:600px){.qt th,.qt td{padding:7px 3px}.qt small{display:block}}
+@media(max-width:960px){.grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid3 .card:last-child{grid-column:1/-1}.tl,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.grid3{grid-template-columns:minmax(0,1fr)}.logo small{display:none}.strip{gap:2px}.strip button{height:28px;border-radius:3px}table{font-size:13px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--muted);text-align:left}}
+.fb{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted);margin-top:8px}
+.fb button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:3px 10px;min-height:30px;font-size:13px}
+.fb .done{color:var(--good);font-weight:600}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.pipe div{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:13px}
+.pipe div:not(:last-child)::after{content:"→";position:absolute;right:-9px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700;background:var(--bg);line-height:1}
+.pipe b{display:block;font:700 22px/1.1 "Inter Tight",sans-serif}
+.pipe span{color:var(--muted)}
+.bq{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.bq li{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);font-size:13.5px;display:grid;gap:6px}
+.bq .acts{display:flex;gap:6px;flex-wrap:wrap}
+.bq .acts button{min-height:32px;padding:4px 10px;font-size:13px}
+.fun{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) auto;gap:6px 10px;align-items:center;font-size:13.5px;margin-top:8px}
+.fun i{height:14px;border-radius:5px;background:var(--line);position:relative}
+.fun i b{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--brand)}
+.fun em{font-style:normal;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.hold{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.hold div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:13px}
+.hold b{display:block;font:700 22px/1.1 "Inter Tight",sans-serif}
+@media(max-width:860px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pipe div:nth-child(2)::after{display:none}}
+/* LIVE coach page */
+.lv{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:22px;align-items:start}
+.phone{position:relative;aspect-ratio:9/16;border-radius:30px;border:9px solid #111;background:#111;overflow:hidden;box-shadow:0 14px 34px rgba(20,30,60,.18)}
+.phone>img{width:100%;height:100%;object-fit:cover;display:block}
+.phone .top{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:6px;align-items:center;color:#fff;font-size:12px;font-weight:600}
+.phone .top span{background:rgba(0,0,0,.55);padding:2px 8px;border-radius:99px}
+.phone .top .on{background:#f54a45}
+.phone .top .sp{flex:1;background:none}
+.bag{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:16px 16px 0 0;padding:10px 12px 12px;display:grid;gap:8px}
+.bag .bh{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-weight:600}
+.nudge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:start;border:1px solid var(--brand);background:var(--pribg);border-radius:12px;padding:9px 10px;animation:nin .35s ease-out}
+.nudge .dot{width:28px;height:28px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font:700 11px "Inter Tight",sans-serif;grid-row:span 2}
+.nudge b{font-size:14px;line-height:1.25}
+.nudge p{margin:0;font-size:12.5px;line-height:1.35;color:var(--ink);grid-column:2}
+.nudge button{border:0;background:none;color:var(--muted);font-size:16px;line-height:1;padding:2px 4px;min-height:28px;grid-row:span 2}
+.okp{font-size:13px;color:var(--good);background:var(--goodbg);border-radius:10px;padding:8px 10px;font-weight:600}
+@keyframes nin{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ctl input[type=range]{flex:1 1 200px;accent-color:#009995;min-height:32px}
+.ctl .num{font-size:20px;min-width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
+.marks{position:relative;height:10px;margin:0 8px}
+.marks i{position:absolute;top:0;width:8px;height:8px;border-radius:50%;transform:translateX(-50%)}
+.bl{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px 14px;font-size:14px}
+.bl li{display:flex;gap:8px;align-items:center}
+.log{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.log button{width:100%;display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px}
+.log button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.log .tcx{font-weight:600;font-variant-numeric:tabular-nums}
+.ladder{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.ladder div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);font-size:13.5px}
+.ladder div.on{border-color:var(--brand);background:var(--pribg)}
+.ladder b{display:block;font-size:14px}
+.ladder span{display:block;color:var(--muted);margin-top:2px}
+.ladder em{display:block;font-style:normal;font-weight:600;margin-top:6px;color:var(--brand)}
+.lvtag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:6px;margin-left:6px;vertical-align:1px;background:var(--panel);color:var(--muted);border:1px solid var(--line)}
+.lvtag.B{background:var(--pribg);color:var(--brand);border-color:transparent}
+.lvtag.A{background:var(--goodbg);color:var(--good);border-color:transparent}
+.nlink{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:8px;padding:6px 10px;border-radius:9px;background:var(--pribg)}
+.gapbar{display:grid;grid-template-columns:minmax(60px,1fr) auto;gap:8px;align-items:center}
+.gapbar i{height:10px;border-radius:9px;background:var(--line);position:relative}
+.gapbar i b{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--brand)}
+.pct{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.pct input{accent-color:#009995;width:min(280px,100%)}
+@media(max-width:860px){.lv{grid-template-columns:minmax(0,1fr)}.phone{width:min(300px,100%);margin:0 auto}.ladder{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast,.flash{transition:none;animation:none}.nudge{animation:none}}
+
+/* ---- seller drawer (operator) ---- */
+.dlg.drw{width:min(460px,100vw);height:100vh;max-height:100vh;margin:0 0 0 auto;border-radius:16px 0 0 16px}
+.dlg.drw .dlgIn{height:100%;max-height:100vh}
+.dlg.drw .db{flex:1}
+.dlg.drw[open]{animation:drwin .22s ease-out}
+@keyframes drwin{from{transform:translateX(40px);opacity:0}}
+.dlg.drw .db h3{margin-top:18px}
+.dav{width:40px;height:40px;border-radius:50%;background:var(--pribg);color:var(--brand);display:grid;place-items:center;font:700 14px "Inter Tight",sans-serif;flex:none}
+.dk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:14px}
+.dk>div{background:var(--panel);border-radius:12px;padding:10px 12px;display:grid;gap:2px;align-content:start}
+.dk span{font-size:12.5px;color:var(--muted)}.dk b{font-size:26px;line-height:1.15}.dk em{font-style:normal;font-size:12.5px}
+.spk{width:100%;height:auto;display:block;margin-top:4px;overflow:visible}.spk text{font:600 12px Inter,sans-serif;fill:var(--ink)}
+.dlg.drw .hist i{width:26px;height:26px}
+.mini{margin-top:6px}.mini td{vertical-align:top}
+.hl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.hl li{display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:8px;font-size:14px}
+.hl li>span{color:var(--muted);font-size:13px;padding-top:1px}
+.hl b{display:block;font-weight:600}.hl em{font-style:normal;color:var(--muted);font-size:13px}
+.sn{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);text-align:left;min-height:32px;cursor:pointer}
+tr.go:hover .sn{color:var(--brand)}
+/* ---- pre-LIVE check ---- */
+.prog{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.prog i{height:8px;border-radius:9px;background:var(--line);position:relative;overflow:hidden}
+.prog i b{position:absolute;inset:0 auto 0 0;background:var(--good);border-radius:9px;transition:width .3s}
+.pg{margin-top:18px}
+.pgh{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.cl{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px}
+.cl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--panel)}
+.cl li.warn{background:light-dark(#fff4e5,#3a2a12)}
+.cl .st{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:700;color:#fff;background:var(--line)}
+.cl li.ok .st{background:var(--good)}.cl li.warn .st{background:var(--mid)}
+.cl li.wait .st{color:var(--muted)}
+.cl em{display:block;font-style:normal;color:var(--muted);font-size:13px}
+.cl .btn{min-height:34px;padding:4px 10px;font-size:13px}
+.scan{margin:0;font-size:13.5px;display:inline-flex;gap:8px;align-items:center}
+.scan::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--brand);border-right-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cl li.wait.run{background:linear-gradient(90deg,var(--panel) 30%,var(--pribg) 50%,var(--panel) 70%);background-size:300% 100%;animation:shim 1.2s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:-200% 0}}
+.pg .fix{background:var(--pribg);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:8px}
+.pg .fix>b{color:var(--brand)}.pg .fix p{margin:4px 0 0}
+/* ---- about + sidebar footer ---- */
+.about h3{margin-top:16px}.about ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px;font-size:14.5px}.about p{font-size:14.5px;margin:6px 0 0}
+.foot .lnk{display:inline;min-height:0;padding:0;font-size:13px}
+.side .sfoot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.side .sfoot .it{font-size:13.5px;min-height:36px;color:var(--muted)}
+/* ---- guided tour ---- */
+.tourbg{position:fixed;inset:0;z-index:40}
+.tourh{position:fixed;z-index:41;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,10,14,.58);pointer-events:none;transition:left .25s,top .25s,width .25s,height .25s;outline:2px solid #5ee0d9;outline-offset:0}
+.tour{position:fixed;z-index:42;width:min(330px,calc(100vw - 16px));background:var(--bg);color:var(--ink);border-radius:14px;padding:14px 16px 12px;box-shadow:0 18px 44px rgba(0,0,0,.32);transition:left .25s,top .25s}
+.tour h3{font-size:16.5px;margin-top:4px}.tour p{font-size:14px;margin:6px 0 0}
+.tour .tf{display:flex;gap:8px;align-items:center;margin-top:12px}.tour .tf .sp{flex:1}
+.tourbg[hidden],.tourh[hidden],.tour[hidden]{display:none}
+@media(max-width:860px){.side .sfoot{display:contents}.side .sfoot .it{font-size:14.5px}}
+@media(max-width:600px){.dlg.drw{width:100vw;height:auto;max-height:92vh;margin:auto 0 0;border-radius:16px 16px 0 0}.dlg.drw .dlgIn{height:auto;max-height:92vh}.cl li{grid-template-columns:auto minmax(0,1fr)}.cl li .btn{grid-column:2;justify-self:start}}
+@media(prefers-reduced-motion:reduce){.dlg.drw[open],.tourh,.tour,.scan::before,.cl li.wait.run{animation:none;transition:none}}
+
+/* ---- avatars + operator table ---- */
+.sav{position:relative;display:inline-block;width:var(--s,36px);height:var(--s,36px);border-radius:50%;overflow:hidden;flex:none;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.sav img{position:absolute;inset:-8%;width:116%;height:116%;max-width:none;object-fit:cover}
+.av img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.av:has(img){background:#fff}
+.who{display:flex;gap:14px;align-items:center}
+.sl{display:flex;gap:10px;align-items:center;min-width:0}
+.sl small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:1px}
+.sl .sn{min-height:0;line-height:1.25}
+.ot td{vertical-align:middle;padding-block:10px}
+.ot th{white-space:nowrap}.ot th:first-child{width:30%}
+.ot tr.flag td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+.ot td:first-child,.ot th:first-child{padding-left:12px}
+.dl{font-size:12.5px;font-weight:600;margin-left:4px}
+.wf{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lvtag.C{background:var(--badbg);color:var(--bad);border-color:transparent;margin-left:0}
+.filters .btn small{color:var(--muted);font-weight:500;margin-left:4px}
+.filters .btn[aria-pressed=true] small{color:inherit;opacity:.8}
+.todo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.todo button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;color:var(--ink);font-size:14.5px;font-weight:600;min-height:64px}
+.todo button:hover{border-color:var(--brand)}
+.todo button>b{grid-row:span 2;font:700 26px/1 "Inter Tight",sans-serif;min-width:1.2em}
+.todo button>span{grid-column:2;color:var(--muted);font-weight:400;font-size:12.5px}
+.todo button>i{grid-row:1/span 2;grid-column:3;font-style:normal;color:var(--brand)}
+.todo .t1>b{color:var(--bad)}.todo .t2>b{color:var(--mid)}.todo .t3>b{color:var(--brand)}
+.todo .done>b{color:var(--good)}
+.hbg{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px 28px;align-items:start}
+.bq .who{gap:8px}
+@media(max-width:860px){.todo{grid-template-columns:minmax(0,1fr)}.hbg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.ot td.sc,.ot td.ac{justify-content:flex-start}.ot td.sc::before,.ot td.ac::before{display:none}.ot td.sc{text-align:left}.ot tr.flag td:first-child{box-shadow:none}.ot tr.flag{box-shadow:inset 3px 0 0 var(--bad);padding-left:10px}.ot td:first-child{padding-left:0}.who .sav{--s:44px!important}}
+
+/* ---- LIVE coach video ---- */
+.phone>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#111}
+.vload{position:absolute;inset:0;display:grid;place-items:center;color:#cfd2d8;font-size:13px;z-index:1}
+.vload[hidden]{display:none}
+.phone .top,.phone .bag{z-index:2}
+.rng{flex:1 1 200px;display:grid;gap:3px;min-width:0}
+.ctl .rng input[type=range]{width:100%;margin:0;min-height:26px}
+.marks i{cursor:default}
+.okp.wait{color:var(--muted);background:var(--panel)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="logo"><i></i>LiveShop <small>Seller Center</small></div>
+  <div class="sp"></div>
+  <div class="demo"><span>Demo</span>
+    <div class="seg" role="group" aria-label="View as">
+      <button id="vSeller" aria-pressed="true">Seller view</button>
+      <button id="vOps" aria-pressed="false">Operator view</button>
+    </div>
+    <select id="prof" aria-label="Demo seller profile">
+      <option value="fashion">Garis Menswear · Fashion L2</option>
+      <option value="home">Pintar Home · Appliances L4</option>
+    </select>
+  </div>
+  <span class="hic" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><i class="rd"></i></span>
+  <span class="av" id="avatar" aria-hidden="true">GM</span>
+</header>
+<div class="shell">
+<aside class="side" id="nav" aria-label="Main">
+  <div data-mode="seller">
+    <span class="it off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</span>
+    <span class="it off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>Products</span>
+    <span class="it off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>Orders</span>
+    <span class="it off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 11a3 3 0 1 0 0-6M17.5 20h4a5 5 0 0 0-4-4.9"/></svg>Affiliate</span>
+    <div class="grp">LIVE</div>
+    <button class="it" data-v="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>LIVE coach<i class="dotn" title="On air"></i></button>
+    <button class="it" data-v="seller" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>LIVE diagnosis</button>
+    <div class="sub" data-sub="seller"><button data-j="ovcard">Overview</button><button data-j="qcard">Quality LIVE check</button><button data-j="tlcard">Key moments</button><button data-j="fxcard">Fixes and action pack</button></div>
+  </div>
+  <div data-mode="ops" hidden>
+    <div class="grp">Merchant growth</div>
+    <button class="it" data-v="operator" data-j="opstop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/></svg>Seller portfolio</button>
+    <button class="it" data-v="operator" data-j="loopcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"/></svg>Coaching loop</button>
+    <button class="it" data-v="operator" data-j="thcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Quality bar</button>
+  </div>
+  <div class="sfoot">
+    <button class="it" id="tourBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Take the tour</button>
+    <button class="it" data-about><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>About this data</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast" role="status">
+  <div class="dot">AI</div>
+  <strong id="tTitle">Your LIVE diagnosis is ready</strong>
+  <span id="tSub" style="color:var(--muted);font-size:14px"></span>
+  <div class="acts"><button class="btn pri" id="tGo">View report</button><button class="btn" id="tX">Later</button></div>
+</div>
+
+<main class="wrap" id="vLive" hidden>
+  <div class="head">
+    <div class="who"><span id="lvAv"></span><div>
+      <span class="chip">LIVE coach · replay</span>
+      <h1 id="lvTitle" style="margin-top:8px"></h1>
+      <div class="meta" id="lvMeta"></div>
+    </div></div>
+    <div style="max-width:380px;display:grid;gap:10px;justify-items:start"><div class="meta" style="margin:0">While the seller is live, AI checks the basics in every 5-minute slice and nudges the host only when one slips. Press play to replay what the host saw.</div><button class="btn pri" id="preBtn">Pre-LIVE check for the next LIVE</button></div>
+  </div>
+  <section class="lv">
+    <div>
+      <div class="phone" id="phone"></div>
+      <div class="meta" id="lvCap" style="font-size:12.5px;text-align:center;margin-top:8px"></div>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+      <div class="card">
+        <div class="ctl">
+          <button class="btn pri" id="lvPlay" style="min-width:6.5em">▶ Play</button>
+          <div class="rng"><input type="range" id="lvR" min="0" max="24" step="0.01" value="0" aria-label="Replay position"><div class="marks" id="lvMarks" aria-hidden="true"></div></div>
+          <span class="num" id="lvT"></span>
+          <button class="btn" id="lvSnd" aria-pressed="false">Sound off</button>
+        </div>
+        <div class="kpis" id="lvK" style="margin:12px 0 0"></div>
+      </div>
+      <div class="card">
+        <h2>Basic checks in this slice</h2>
+        <div class="meta" style="margin-top:2px">Basics need no extra effort, so the host can fix them on the spot.</div>
+        <ul class="bl" id="lvB"></ul>
+      </div>
+      <div class="card">
+        <h2>Nudges sent during this LIVE</h2>
+        <div class="meta" style="margin-top:2px">Tap one to jump there. Did the host act on it in the next slice?</div>
+        <ul class="log" id="lvLog"></ul>
+      </div>
+    </div>
+  </section>
+  <section class="card sec">
+    <h2>Which channel handles which requirement</h2>
+    <div class="meta" style="margin-top:2px">Requirements are graded by how hard they are to meet, and each grade has its own channel. Nudge rules: basics only, shown only when a check fails, at most twice per issue, and the host can close it.</div>
+    <div class="ladder">
+      <div><b>Baseline</b><span>No policy violations, no low-quality content</span><em>Instant warning</em></div>
+      <div class="on"><b>Basic</b><span>Product in frame, clean background, clear picture and sound</span><em>Nudge during the LIVE · this page</em></div>
+      <div><b>Good</b><span>Demos, product details, calls to action, buyer proof</span><em>Post-LIVE report + 1:1 coaching</em></div>
+      <div><b>Advanced</b><span>New formats, guests, factory or outdoor scenes</span><em>Inspiration ideas</em></div>
+    </div>
+  </section>
+  <p class="foot">Course prototype with sample data. LiveShop and all sellers are fictional, and every figure is illustrative. <button class="lnk" data-about>About this data</button></p>
+</main>
+
+<main class="wrap" id="vDiag">
+  <div class="head">
+    <div class="who"><span id="hAv"></span><div>
+      <span class="chip" id="tag"></span>
+      <h1 id="title" style="margin-top:8px"></h1>
+      <div class="meta" id="meta"></div>
+    </div></div>
+    <div class="meta" id="peers" style="max-width:340px"></div>
+  </div>
+
+  <section class="hero" id="ovcard">
+    <div class="card" id="scoreCard">
+      <h2>LIVE score<button class="qm" data-g="score" aria-label="What does this mean?">?</button></h2>
+      <div class="big num" id="score"></div>
+      <div class="track"><b id="sb"></b><i id="sp" title="Peer average"></i></div>
+      <div class="cmp" id="cmp"></div>
+      <button class="qbadge" id="qBadge"></button>
+    </div>
+    <div class="card" id="t3card">
+      <div class="head" style="margin-bottom:0;align-items:baseline"><h2>Fix these 3 first</h2><span class="meta" style="margin:0;font-size:13px">Ranked by estimated GMV lift<button class="qm" data-g="lift" aria-label="What does this mean?">?</button></span></div>
+      <ol class="top3" id="top3"></ol>
+    </div>
+  </section>
+  <details class="card sec bd" id="bdcard">
+    <summary><span><b>Score breakdown</b> <span class="meta">· five dimensions and key metrics vs peers</span></span><span class="meta" id="bdHint" style="margin:0 0 0 auto;font-size:13.5px"></span></summary>
+    <div class="bdg">
+      <div>
+        <h3>Five dimensions</h3>
+        <div class="legend" style="margin-top:6px"><span style="--c:var(--brand)">This LIVE</span><span style="--c:var(--peer)">Peer average</span></div>
+        <div class="fig" style="margin-top:18px"><svg id="radar" role="img" aria-label="Radar chart of five dimension scores"></svg></div>
+      </div>
+      <div>
+        <h3>Key metrics vs peers</h3>
+        <table class="stack" style="margin-top:8px"><thead><tr><th>Metric</th><th class="r">This LIVE</th><th class="r">Peer avg</th></tr></thead><tbody id="mt"></tbody></table>
+      </div>
+    </div>
+  </details>
+
+  <section class="card sec" id="qcard">
+    <div class="head" style="margin-bottom:4px;align-items:flex-start">
+      <div><h2>Quality LIVE check<button class="qm" data-g="quality" aria-label="What does this mean?">?</button></h2><div class="meta" style="margin-top:2px">The 10 factors most linked to GMV per hour for <b id="qBench"></b>, ranked. Most bars are what the top 35% of those sellers reach; some are a ceiling (≤) or a healthy range, where too much hurts too. Tap a factor to see it on the timeline.</div><div class="meta" style="margin-top:4px;font-size:13px">Requirement grade<button class="qm" data-g="grade" aria-label="What does this mean?">?</button>: <span class="lvtag B">Basic</span> fix on the spot · <span class="lvtag">Good</span> needs practice · <span class="lvtag A">Advanced</span> optional extra</div></div>
+      <span class="chip" id="qChip"></span>
+    </div>
+    <div class="qc">
+      <table class="qt"><thead><tr><th>#</th><th>Factor</th><th class="r">This LIVE</th><th class="r">Bar<button class="qm" data-g="bar" aria-label="What does this mean?">?</button></th><th class="r">Met</th></tr></thead><tbody id="qt"></tbody></table>
+      <div style="display:grid;gap:14px;align-content:start">
+        <div class="verdict" id="verdict"></div>
+        <div><h3>Quality seller status<button class="qm" data-g="qseller" aria-label="What does this mean?">?</button></h3><div class="hist" id="hist"></div><div class="meta" id="histT" style="font-size:14px"></div></div>
+        <div><h3>What we check at each level</h3><div class="tiers" id="tiers"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card sec" id="tlcard">
+    <div class="head" style="margin-bottom:8px;align-items:center">
+      <div><h2>Key moments in your LIVE</h2><div class="meta" style="margin-top:2px">AI cut the replay into 5-minute slices<button class="qm" data-g="slice" aria-label="What does this mean?">?</button> and checked <span id="fN"></span> factors in each. Tap a moment to open it full size.</div></div>
+      <button class="btn" id="toLive"></button>
+    </div>
+    <div class="moments" id="moments"></div>
+    <div class="head" style="margin:6px 0 4px;align-items:center">
+      <h3>Where viewers and sales moved</h3>
+      <div class="legend"><span style="--c:var(--brand)">Viewers</span><span style="--c:var(--bar)">GMV per slice</span></div>
+    </div>
+    <div class="tl">
+      <div>
+        <div class="fig" style="min-height:230px"><svg id="tlsvg" role="img" aria-label="Viewers and GMV over the LIVE"></svg></div>
+        <div class="focus" id="focus" hidden></div>
+        <div class="strip" id="strip"></div>
+        <div class="ticks" id="ticks"></div>
+        <div class="legend" id="slg" style="margin-top:10px"></div>
+      </div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="two sec" id="fxcard">
+    <div class="card">
+      <h2>How to fix them, with top-seller examples</h2>
+      <div class="meta" style="margin:2px 0 4px">Ranked by estimated GMV lift for <span id="recFor"></span></div>
+      <div id="recs"></div>
+    </div>
+    <div class="card">
+      <h2>Next LIVE action pack</h2>
+      <h3 style="margin-top:14px">Opening script, first 30 seconds</h3>
+      <div class="tabs" role="group" aria-label="Script language"><button data-l="en" aria-pressed="true">English</button><button data-l="id" aria-pressed="false">Bahasa Indonesia</button><button class="btn" id="copy" style="margin-left:auto">Copy</button></div>
+      <pre class="script" id="script"></pre>
+      <div style="display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;justify-content:space-between;margin-top:16px"><h3>Before you go live</h3><button class="lnk" id="preBtn2" style="min-height:32px;padding:0">Open the pre-LIVE check →</button></div>
+      <ul class="ck" id="ck"></ul>
+      <h3 style="margin-top:14px">We will track next time</h3>
+      <div class="trk" id="trk"></div>
+    </div>
+  </section>
+  <p class="foot">Course prototype with sample data. LiveShop and all sellers are fictional, and every figure is illustrative. <button class="lnk" data-about>About this data</button></p>
+</main>
+
+<main class="wrap" id="ops" hidden><span id="opstop"></span>
+  <div class="head">
+    <div><span class="chip grey">Merchant growth operator · Jakarta</span><h1 style="margin-top:8px">6 sellers need a 1:1 this week</h1><div class="meta">AI checks every LIVE against the Quality LIVE standard for each seller's level and industry, so you only step in where it matters.</div></div>
+  </div>
+  <div class="todo" id="todo" aria-label="To do this week"></div>
+  <div class="kpis">
+    <div class="card"><div class="num">48</div><p>Sellers in your portfolio</p></div>
+    <div class="card"><div class="num">131</div><p>LIVEs diagnosed, last 7 days</p></div>
+    <div class="card"><div class="num">21% <small class="up" style="font-size:15px">+3 pts</small></div><p>Quality LIVE rate vs last week</p></div>
+    <div class="card"><div class="num">9</div><p>Quality sellers (Quality LIVEs more than half the time)</p></div>
+    <div class="card"><div class="num dn">6</div><p>Sellers flagged for a 1:1</p></div>
+  </div>
+  <section class="card" id="selcard">
+    <div class="head" style="margin-bottom:6px;align-items:center"><h2>Your sellers</h2><div class="filters" role="group" aria-label="Filter"><button class="btn" data-f="all" aria-pressed="true">All<small id="fA"></small></button><button class="btn" data-f="flag" aria-pressed="false">Needs 1:1<small id="fF"></small></button></div></div>
+    <div class="scroll"><table class="stack ot"><thead><tr><th>Seller</th><th>Score · vs last</th><th>Quality LIVEs<button class="qm" data-g="qlives" aria-label="What does this mean?">?</button></th><th>Weakest factor</th><th>Status</th><th></th></tr></thead><tbody id="ot"></tbody></table></div>
+    <div class="meta" style="font-size:13px;margin-top:8px">Showing 8 of 48, most urgent first. Click a seller for their trend and coaching history. Send tip opens an AI draft you can edit.</div>
+  </section>
+  <section class="card sec" id="hbcard">
+    <h2>Most missed factors across your sellers</h2>
+    <div class="meta" style="margin-top:2px">Share of diagnosed slices where the factor was missed, last 7 days</div>
+    <div class="hbg"><div id="hb"></div>
+      <div class="ai" style="margin-top:12px"><strong>Suggested group session:</strong> 12 Fashion sellers at Levels 1–3 miss the try-on core factor. One 30-minute workshop on two-host try-on and size replies covers them all.<div style="margin-top:8px"><button class="btn" id="grpGo">Plan the session</button></div></div></div>
+  </section>
+  <section class="two sec opsg" id="loopcard">
+    <div class="card">
+      <h2>Coaching loop this week</h2>
+      <div class="meta" style="margin-top:2px">AI diagnoses every LIVE; you step in only where it matters, and incentives follow the results.</div>
+      <div class="pipe">
+        <div><b>131</b>AI reports sent<span><br>after every LIVE</span></div>
+        <div><b id="bkN">4 of 6</b>1:1s booked<span><br>flagged sellers</span></div>
+        <div><b>9</b>incentives unlocked<span><br>LIVE traffic support for Quality sellers</span></div>
+        <div><b>Fri</b>weekly review<span><br>bad cases and the Quality bar</span></div>
+      </div>
+      <h3 style="margin-top:16px">Diagnoses sellers disputed</h3>
+      <div class="meta" style="margin-top:2px;font-size:13px">Sellers can flag a wrong call. You decide: accepted cases go back to retrain the model.</div>
+      <ul class="bq" id="bq"></ul>
+    </div>
+    <div class="card">
+      <h2>Is the coach working?</h2>
+      <div class="meta" style="margin-top:2px">Your portfolio, last 7 days. Simulated sample data.</div>
+      <h3 style="margin-top:12px">During the LIVE</h3>
+      <div class="fun" id="fun1"></div>
+      <h3 style="margin-top:14px">After the LIVE</h3>
+      <div class="fun" id="fun2"></div>
+      <h3 style="margin-top:14px">Against a holdout</h3>
+      <div class="meta" style="margin-top:2px;font-size:13px">10% of sellers get no coach, so the lift is measured, not assumed.</div>
+      <div class="hold"><div><b>21% <small class="up" style="font-size:14px">vs 15%</small></b>Quality LIVE rate, coached vs holdout</div><div><b class="up">+9%</b>GMV per hour, coached vs holdout</div></div>
+    </div>
+  </section>
+  <section class="card sec" id="thcard">
+    <div class="head" style="margin-bottom:6px;align-items:flex-end">
+      <div><h2>Where should the Quality bar sit?</h2><div class="meta" style="margin-top:2px;max-width:640px">Each factor's bar is a percentile<button class="qm" data-g="pctl" aria-label="What does this mean?">?</button> of peers at the same level. Move it to see how many LIVEs qualify, and whether Quality LIVEs really sell more. Re-scored on 30 days of simulated LIVEs.</div></div>
+      <div class="pct"><label for="thR" style="font-size:14px">Bar at the</label><input type="range" id="thR" min="50" max="80" step="5" value="65"><b class="num" id="thV" style="font-size:20px;min-width:7em"></b></div>
+    </div>
+    <table class="stack"><thead><tr><th>Seller level</th><th class="r">Quality LIVEs</th><th class="r">Quality sellers</th><th style="min-width:180px">GMV per hour, Quality vs other LIVEs</th><th>Read</th></tr></thead><tbody id="tht"></tbody></table>
+    <div class="ai" id="thAi"></div>
+  </section>
+  <p class="foot">Course prototype with sample data. LiveShop and all sellers are fictional, and every figure is illustrative. <button class="lnk" data-about>About this data</button></p>
+</main>
+
+</div>
+<dialog class="dlg" id="dlg" aria-labelledby="dlgT"><div class="dlgIn" id="dlgIn"></div></dialog>
+<div class="snack" id="snack" role="status" hidden><span id="snT"></span><button id="snU" hidden>Undo</button></div>
+<div class="pop" id="pop" role="tooltip" hidden></div>
+<div class="tourbg" id="tourbg" hidden></div><div class="tourh" id="tourh" hidden></div><div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourT" hidden></div>
+<script>
+{
+const P={
+fashion:{shop:"Garis Menswear",tag:"Fashion · Level 2",live:"Weekend Outfit Drop",date:"Sat 5 Dec 2026 · 19:00–21:00 · 2h 00m",
+ peers:"Benchmarked against 2,860 Fashion sellers at Levels 1–3 in Indonesia, last 30 days.",
+ tier:0,bench:"Fashion Level 1–3",hist:[0,0,1,0,0,0],
+ rule:{core:5,sup:3,req:[],txt:"All 5 core factors, plus at least 3 of factors 6–10"},
+ score:64,peer:72,next:83,nextL:"Level 3 Fashion average",
+ dims:[["Opening hook",58,70],["Try-on & demo",52,73],["Engagement",61,70],["Conversion push",68,69],["Visual & pacing",60,72]],
+ metrics:[["Avg watch time","41s","63s",0],["Engagement rate","4.8%","5.6%",0],["Product click rate","4.9%","4.6%",1],["Click to order","3.1%","4.4%",0],["GMV","Rp 20.1M","Rp 28.5M",0]],
+ factors:[{n:"Host energy and enthusiasm",s:"host energy",k:"s",si:0,th:.65,core:1,lv:"G"},
+  {n:"Every item worn on camera (try-on)",s:"try-on",k:"s",si:1,th:.60,core:1,lv:"G"},
+  {n:"LIVE runs 45 minutes or longer",s:"LIVE length",k:"l",v:"2h 00m",t:"≥ 45 min",ok:1,core:1,lv:"B"},
+  {n:"Products pinned while presenting",s:"pinned products",k:"l",v:"8",t:"≥ 5",ok:1,core:1,lv:"B"},
+  {n:"Size and fit questions answered",s:"size answers",k:"s",si:2,th:.55,core:1,lv:"G"},
+  {n:"Natural Bahasa Indonesia",s:"local language",k:"s",si:3,th:.80,lv:"B"},
+  {n:"Fabric and detail close-ups",s:"fabric close-ups",k:"s",si:4,th:[.15,.50],lv:"G"},
+  {n:"Model height and weight on screen",s:"size labels",k:"s",si:5,th:.70,lv:"B"},
+  {n:"Call to action with price",s:"calls to action",k:"s",si:6,th:.55,lv:"G"},
+  {n:"Product in frame, camera steady",s:"product in frame",k:"s",si:7,th:.70,lv:"B"}],
+ viewers:[260,380,450,330,300,340,420,520,640,760,690,600,520,470,430,350,330,400,470,560,640,560,450,360],
+ gmv:[150,420,600,260,190,260,480,760,1300,3100,1600,1050,700,560,420,210,240,520,900,1450,2600,1200,700,450],
+ basic:["fppppp","pppppp","pppppp","pppppp","pppppp","pppppp","pppppp","pppppp","pppppp","pppppp","pppppp","pppppp","pppfpp","pppfpp","pppfpp","pppppp","pppppp","pppppp","fppppp","pppppp","pppppp","pppppp","ppppfp","pppppp"],
+ slices:["ffffffff","ppfpffpp","pppppppp","fffpfpff","fffpfpff","pffpfppp","ppppfppp","pppppppp","pppppppp","pppppppp","pppppppp","ppppfppp","pffpffff","ffffffff","fffpfpff","fffpfpff","fffpfpff","pffpfppp","pffpfppf","pppppppp","pppppppp","ppppfppp","pffpfppp","pffpfpff"],
+ moments:{0:{t:"Slow start",k:"bad",q:"Bentar ya guys, kita siap-siap dulu...",en:"Hold on guys, we're just getting ready...",ai:"For the first five minutes both hosts were on the move and the half-zip was mostly out of frame. Top Fashion sellers at your level open with the hero item already on and facing the camera."},
+  3:{t:"Viewers down 30%",k:"bad",q:"Yang ijo ini bahannya wool, enak banget...",en:"This green one is wool, really nice...",ai:"The green jacket stayed folded over an arm while it was described. Viewers can't judge the fit of a jacket nobody is wearing, so try-on missed here."},
+  9:{t:"Peak: try-on at the lens",k:"good",q:"Ini aku pakai size L ya, tinggi 170, berat 56, pas banget!",en:"I'm wearing size L, 170 cm and 56 kg, fits perfectly!",ai:"Worn at the lens with height, weight and size said aloud and shown on screen. This slice made 15% of the LIVE's GMV. Repeat it for every item."},
+  12:{t:"Blurry walk-past",k:"bad",q:"Eh bentar, aku ambil yang hitam dulu...",en:"Wait, let me grab the black one first...",ai:"A host walked past the lens and the picture stayed blurred for most of the slice. The LIVE coach nudged twice, then left it for this report."},
+  15:{t:"“175/65 muat?” unanswered",k:"bad",q:"(Comments: “celana stripe untuk 175/65?” ×9, “nero pake size apa?” ×7)",en:"(Comments: “stripe pants for 175 cm / 65 kg?” ×9, “what size is Nero wearing?” ×7)",ai:"16 viewers asked about size and fit in five minutes while the stripe pants were only shown on a hanger. Nobody answered."},
+  20:{t:"Two body types side by side",k:"good",q:"Yang hitam di Denis 180, yang ijo di Nero 170. Pilih yang mana?",en:"Black on Denis at 180 cm, green on Nero at 170 cm. Which one?",ai:"Both hosts wearing the items, with sizes on screen, let viewers pick by body type. Good closer for the final 30 minutes."}},
+ recs:[{t:"Put every item on, then turn around to show the fit",u:"+11–14%",s:3,fx:"Core factor 2",
+   why:"Items were worn in 46% of slices against a bar of 60%. At 0:15:00 the green jacket stayed folded over an arm, and at 1:15:00 the stripe pants were only shown on a hanger.",
+   how:"Two hosts take turns: one changes into the next item while the other talks. Do a slow 360° turn and a sit-down so viewers see how it moves.",
+   ex:"Top Fashion seller, Level 3: “Aku pakai sekarang ya, lihat jatuhnya di badan...” (I'll put it on now, see how it falls on the body...)"},
+  {t:"Answer size questions with height, weight and the size worn",u:"+7–9%",s:15,fx:"Core factor 5",
+   why:"Size questions were answered in 42% of slices against a bar of 55%. At 1:15:00 a viewer asked whether the stripe pants fit 175 cm / 65 kg and got no reply, and GMV in that slice halved.",
+   how:"A co-host reads size questions by name. Reply with the model's height and weight and the size they wear, then pin a size chart.",
+   ex:"“Kak Yoh, 175/65 ambil L ya. Denis 180/73 pakai XL.” (Yoh, at 175/65 take L. Denis at 180/73 wears XL.)"},
+  {t:"Keep the product in frame and the camera still",u:"+4–6%",s:12,fx:"Factor 10",
+   why:"The product was in frame with a steady camera in 58% of slices against a bar of 70%. At 1:00:00 a host walked past the lens and the picture blurred for most of the slice.",
+   how:"Put the phone on a tripod at chest height, tape a standing mark on the floor, and only walk out of frame between items.",
+   ex:"Top seller habit: step back to the floor mark after every change, so the outfit is always fully in frame."}],
+ script:{en:"Hi guys, welcome to Garis Menswear!\n[Nero wears the half-zip, steps onto the floor mark]\nI'm 170 cm, 56 kg, wearing size L. Look how it falls...\n[Slow 360° turn, then close-up on the zip]\nNormal price Rp 259k. Tonight only Rp 189k for the first 30 orders.\nTap the yellow basket, number 1!",
+  id:"Halo guys, selamat datang di Garis Menswear!\n[Nero pakai half-zip, berdiri di tanda lantai]\nAku 170 cm, 56 kg, pakai size L. Lihat jatuhnya...\n[Putar 360°, lalu close-up resleting]\nHarga normal Rp 259 ribu. Malam ini cuma Rp 189 ribu untuk 30 pesanan pertama.\nKlik keranjang kuning, nomor 1!"},
+ check:["Items on a rail in show order, next outfit ready","Tripod at chest height and a floor mark","Size chart printed and pinned in comments","Co-host reads size questions by name","Flash deals planned at 0:15:00, 0:45:00 and 1:30:00"],
+ track:[["Slices with items worn on camera","46% → 60%+"],["Slices with size questions answered","42% → 55%+"],["Quality LIVEs, last 30 days","1 of 6 → more than half"]]},
+home:{shop:"Pintar Home",tag:"Home appliances · Level 4",live:"Kitchen Gadget Week",date:"Wed 2 Dec 2026 · 20:00–22:00 · 2h 00m",
+ peers:"Benchmarked against 420 home appliance sellers at Levels 4–5 in Indonesia, last 30 days.",
+ tier:1,bench:"Appliances Level 4–5",hist:[1,0,0,1,0],
+ rule:{core:5,sup:0,req:[5,6],txt:"All 5 core factors, plus factors 6 and 7"},
+ score:72,peer:78,next:86,nextL:"Level 5 appliance average",
+ dims:[["Opening hook",74,76],["Product demo",58,79],["Engagement",66,73],["Conversion push",75,78],["Visual & pacing",80,79]],
+ metrics:[["Avg watch time","63s","78s",0],["Engagement rate","3.6%","4.4%",0],["Product click rate","5.2%","5.8%",0],["Click to order","2.6%","3.5%",0],["GMV","Rp 99.8M","Rp 118M",0]],
+ factors:[{n:"Key specs explained simply (battery, capacity, power)",s:"key specs",k:"s",si:0,th:.60,core:1,lv:"G"},
+  {n:"Focused basket (products listed)",s:"focused basket",k:"l",v:"14",t:"≤ 25",ok:1,core:1,lv:"B"},
+  {n:"Products pinned while presenting",s:"pinned products",k:"l",v:"7",t:"≥ 6",ok:1,core:1,lv:"B"},
+  {n:"Real-use demo (food, ice, water)",s:"real-use demo",k:"s",si:1,th:.65,core:1,lv:"G"},
+  {n:"Warranty and delivery proof shown",s:"warranty proof",k:"s",si:2,th:[.50,.85],core:1,lv:"G"},
+  {n:"LIVE runs 45 minutes or longer",s:"LIVE length",k:"l",v:"2h 00m",t:"≥ 45 min",ok:1,lv:"B"},
+  {n:"Pre-LIVE short videos, last 3 days",s:"pre-LIVE videos",k:"l",v:"3",t:"≥ 3",ok:1,lv:"G"},
+  {n:"New products in basket",s:"new products",k:"l",v:"7%",t:"≥ 15%",ok:0,lv:"G"},
+  {n:"Before-and-after or recipe test",s:"recipe test",k:"s",si:3,th:.30,lv:"A"},
+  {n:"Price, COD and free shipping said",s:"price and COD",k:"s",si:4,th:.75,lv:"G"}],
+ viewers:[700,1050,1300,1250,1150,950,800,900,1100,1000,1500,1900,1600,1350,1200,1100,1000,900,1050,1300,1400,1200,950,750],
+ gmv:[1500,3200,4800,5000,4200,2800,1900,3000,4600,3400,7400,9800,7600,5600,4400,3500,2800,2100,3400,5100,4700,4300,2800,1900],
+ basic:["pppppp","pppppp","pppppp","pppppp","pppppf","pppppp","pppppp","pppppp","pppppp","ppfppp","pppppp","pppppp","pppppp","pfpppp","pfpppp","pfpppp","pppppp","pppppp","pppppp","pppppp","pppppp","ppppfp","pppppp","pppppp"],
+ slices:["fpfff","fpffp","ppppp","pfffp","pfffp","pffff","pfffp","pfffp","ppppp","pfffp","ppppp","ppppp","ppfpp","fpfff","fpfff","fffff","fffff","pfffp","ppppp","ppppp","ppppp","ppffp","ffffp","fffff"],
+ moments:{6:{t:"Viewers down 35%",k:"bad",q:"Baterainya 1500 mAh, bisa 15 kali blend, kapasitas 350 ml...",en:"1500 mAh battery, 15 blends per charge, 350 ml capacity...",ai:"Six minutes of spec talk with the juicer left on the table. Appliance viewers at Level 4 stay when every spec is shown working."},
+  9:{t:"Shaking an empty jar",k:"bad",q:"Lihat ya, gampang banget, tinggal kocok...",en:"Look, so easy, just shake it...",ai:"The jar was shaken empty, so viewers never saw it blend anything. A real-use demo needs fruit, ice or milk in the jar."},
+  11:{t:"Peak: juicer up at the lens",k:"good",q:"Ini Juicer Go-nya, ringan, muat di tas!",en:"This is the Juicer Go, light enough for your bag!",ai:"Product up at the lens with the price card on screen. Highest GMV slice of the LIVE, and a real blend here would have made it stronger."},
+  17:{t:"“Batrenya tahan berapa lama?” unanswered",k:"bad",q:"(Comments: “berapa lama ketahanan batrenya kk?” ×19, “garansi?” ×9)",en:"(Comments: “how long does the battery last?” ×19, “warranty?” ×9)",ai:"28 comments asked about battery life or warranty in 5 minutes with no answer. Click-to-order fell to 1.6% in this slice."},
+  21:{t:"Pre-order never explained",k:"bad",q:"(Banner: “PO 7–14 hari”)",en:"(Banner: “Pre-order, ships in 7–14 days”)",ai:"The banner says pre-order 7–14 days, but nobody said it aloud. Delivery time is part of buyer proof at your level."}},
+ recs:[{t:"Prove each spec with a real blend instead of shaking an empty jar",u:"+9–11%",s:9,fx:"Core factor 4",
+   why:"Real-use demos came up in 54% of slices against a bar of 65%. At 0:45:00 the jar was shaken empty, and viewers fell 35% during six minutes of spec talk at 0:30:00.",
+   how:"Prep fruit, ice and milk before going live. Blend once every 15 minutes, pour it out on camera, and show the battery light after each blend.",
+   ex:"Top appliance seller, Level 5: “Aku masukin es batu sekarang, dengerin suaranya...” (I'm putting ice in now, listen to it...)"},
+  {t:"Answer battery and warranty questions with proof on screen",u:"+6–8%",s:17,fx:"Core factor 5",
+   why:"Warranty and delivery proof showed in 29% of slices, below the healthy range of 50–85%. At 1:25:00, 28 battery and warranty questions went unanswered, and the pre-order banner was never explained.",
+   how:"Keep a warranty banner on screen, say the warranty length every 15 minutes, and explain pre-order delivery time whenever you show the price.",
+   ex:"Pinned: “Garansi resmi 12 bulan · PO dikirim 7–14 hari · baterai tahan 15x blend” (Official 12-month warranty · ships in 7–14 days · battery lasts 15 blends)"},
+  {t:"Say price, COD and free shipping together, every time",u:"+4–6%",s:15,fx:"Factor 10",
+   why:"Price, COD and free shipping came up in 71% of slices against a bar of 75%. For gadgets above Rp 100k, Level 4–5 peers convert 18% better when COD is said aloud.",
+   how:"Keep COD and free-shipping banners on screen, and repeat them with the price after every demo.",
+   ex:"“Rp 129 ribu aja, bisa COD, gratis ongkir. Keranjang nomor 1!” (Just Rp 129k, cash on delivery, free shipping. Basket 1!)"}],
+ script:{en:"Welcome to Pintar Home!\n[Juicer to camera, mango and ice ready]\nThis is the Juicer Go. I'm blending mango and ice right now, listen...\n[Pour into a glass, show the battery light]\nStill 3 bars after 10 blends. Official 12-month warranty, ships in 7–14 days.\nRp 129k tonight, COD and free shipping. Basket number 1!",
+  id:"Selamat datang di Pintar Home!\n[Juicer ke kamera, mangga dan es batu siap]\nIni Juicer Go. Aku blend mangga sama es batu sekarang, dengerin ya...\n[Tuang ke gelas, tunjukkan lampu baterai]\nMasih 3 bar setelah 10 kali blend. Garansi resmi 12 bulan, dikirim 7–14 hari.\nMalam ini Rp 129 ribu, bisa COD, gratis ongkir. Keranjang nomor 1!"},
+ check:["Fruit, ice and milk prepped for 8 demo blends","Battery light visible in a close-up shot","Warranty and pre-order card on screen","COD and free-shipping banner on screen","Co-host assigned to battery and warranty questions"],
+ track:[["Slices with a real-use demo","54% → 65%+"],["Slices with warranty proof","29% → 50–85%"],["Quality LIVEs, last 30 days","2 of 5 → more than half"]]}
+};
+/* MEDIA: replay frames and annotations (frames from public live clips).
+   frames: slice index -> image; other slices use pool.p / pool.f by whether factor pf passed.
+   box: boxes in % of the 9:16 frame; good: one top-seller example per fix (empty = placeholder). */
+const MEDIA={
+fashion:{pf:1,
+ frames:{0:"img/fm-16.jpg",3:"img/fm-56.jpg",9:"img/fm-24.jpg",12:"img/fm-45.jpg",15:"img/fm-112.jpg",20:"img/fm-64.jpg"},
+ pool:{p:["img/fm-24.jpg","img/fm-32.jpg","img/fm-64.jpg","img/fm-72.jpg"],f:["img/fm-56.jpg","img/fm-80.jpg","img/fm-104.jpg","img/fm-35.jpg","img/fm-48.jpg"]},
+ box:{0:[{x:0,y:14,w:36,h:58,t:"Host walking out of frame · #10",k:"bad"}],
+  3:[{x:72,y:50,w:28,h:22,t:"Jacket over the arm, never worn · #2",k:"bad"}],
+  9:[{x:8,y:26,w:66,h:42,t:"Worn at the lens · #2",k:"good"},{x:74,y:62,w:26,h:22,t:"Height and weight on screen · #8",k:"good"}],
+  12:[{x:4,y:14,w:92,h:48,t:"Walking past the lens, blurred · #10",k:"bad"}],
+  15:[{x:14,y:42,w:62,h:28,t:"Pants only on the hanger · #2",k:"bad"},{x:0,y:85,w:72,h:6,t:"“175/65?” unanswered · #5",k:"bad"}],
+  20:[{x:0,y:18,w:96,h:52,t:"Two body types side by side · #8",k:"good"}]},
+ good:[{img:"img/fg-46.jpg",cap:"Top seller · worn on the body"},{img:"img/fg-96.jpg",cap:"Top seller · replies to “spill no. 3” on camera"},{img:"img/fg-16.jpg",cap:"Top seller · fixed camera, product always in frame"}]},
+home:{pf:1,
+ frames:{6:"img/am-0-5.jpg",9:"img/am-2-5.jpg",11:"img/am-4-5.jpg",17:"img/am-12-5.jpg",21:"img/am-16-5.jpg"},
+ pool:{p:["img/am-4-5.jpg","img/am-6-5.jpg","img/am-8-5.jpg"],f:["img/am-0-5.jpg","img/am-12-5.jpg","img/am-16-5.jpg","img/am-2-5.jpg"]},
+ box:{6:[{x:56,y:56,w:30,h:30,t:"Juicer left on the table · #4",k:"bad"}],
+  9:[{x:14,y:24,w:50,h:38,t:"Empty jar, nothing blended · #4",k:"bad"}],
+  11:[{x:0,y:30,w:34,h:38,t:"Product up at the lens · #1",k:"good"}],
+  17:[{x:0,y:77,w:72,h:7,t:"Battery question unanswered · #5",k:"bad"}],
+  21:[{x:44,y:19,w:55,h:7,t:"Pre-order 7–14 days, never explained · #5",k:"bad"}]},
+ good:[{img:"img/ag-36.jpg",cap:"Top seller · blending real food on camera"},{img:"img/ag-54.jpg",cap:"Top seller · 12-month warranty banner on screen"},{img:"img/ag-30.jpg",cap:"Top seller · COD and free shipping on screen"}]}
+};
+const TIERS=[["Levels 1–3","Host basics","Energy, engagement, local language, calls to action","Rule: all 5 core + any 3 of factors 6–10"],["Levels 4–5","Product proof","Key specs, hands-on demos, a focused basket","Rule: all 5 core + 2 named supporting factors"],["Level 6+","Assortment and traffic","New products, pricing, pre-LIVE short videos","Rule: any 3 of the 5 core + 1 of factors 6–10"]];
+/* in-LIVE coach: basic checks per slice (order of d.basic chars) and nudge priority */
+const BASIC=[{s:"product in frame",t:"Show the product",x:"Keep one product on screen most of the time."},{s:"clean background",t:"Clear the background",x:"Move boxes and clutter out of the shot."},{s:"sharp image",t:"Fix light and focus",x:"Face the light and tap to focus on the product."},{s:"steady image",t:"Steady the camera",x:"Put the phone on a stand and keep the frame still."},{s:"clear audio",t:"Check your volume",x:"Your voice is hard to hear. Turn the music down."},{s:"audio in sync",t:"Sound is out of sync",x:"Your voice lags your lips. Check your connection."}];
+const NORDER=[0,1,5,4,2,3];
+/* threshold explorer: simulated anchors per level at the 50th / 65th / 80th percentile: [Quality LIVE %, Quality seller %, GPH gap %] */
+const THA=[["Levels 1–3",[[38,24,65],[22,12,90],[8,3,115]]],["Levels 4–5",[[31,19,12],[14,8,18],[4,1,24]]],["Level 6+",[[27,16,30],[11,9,45],[3,2,58]]]];
+const OPS=[["Garis Menswear","Fashion L2",64,-3,"Try-on (core)","Needs 1:1","fashion","1/6"],["Mama Rina Snacks","FMCG L1",41,-7,"Host energy (core)","Needs 1:1","","0/5"],["Dapur Sehat","FMCG L1",49,-2,"Calls to action","Needs 1:1","","0/4"],["Ayu Hijab","Fashion L1",53,1,"Product in frame","Watch","","1/5"],["KopiKu Official","FMCG L2",57,9,"Calls to action","Improving","","2/6"],["Volt Mobile Store","3C L3",69,4,"Engagement (core)","Improving","","3/6"],["Pintar Home","Appliances L4",72,2,"Real-use demo (core)","Watch","home","2/5"],["Glowlab ID","Beauty L3",81,5,"Close-up swatch","On track","","5/7"]];
+const HB=[["Every item tried on · Fashion Levels 1–3",49],["Call to action with price · Levels 1–3",44],["Real-use demo · Levels 4–5",39],["Warranty, BPOM or halal proof",37],["Size questions answered · Fashion",33]];
+
+const $=id=>document.getElementById(id);
+const avatar=(n,sz=36)=>`<span class="sav" style="--s:${sz}px"><img src="img/avatars/sm/${n.toLowerCase().replace(/[^a-z0-9]+/g,"-")}.jpg" alt="${n} logo" loading="lazy"></span>`;
+let key="fashion",sel=3,lang="en",filt="all",ff=null;
+const D=()=>P[key];
+const pct=v=>Math.round(v*100)+"%";
+const join=(a,w="and")=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" "+w+" "+a[a.length-1];
+const SF=()=>D().factors.map((f,i)=>({...f,i})).filter(f=>f.k==="s");
+const lvt=l=>l?`<span class="lvtag ${l}" title="Requirement grade">${{B:"Basic",G:"Good",A:"Advanced"}[l]}</span>`:"";
+function nudges(d){const c={},out=[];d.basic.forEach((b,i)=>{BASIC.forEach((x,j)=>{if(b[j]==="p")c[j]=0});const f=NORDER.find(j=>b[j]==="f"&&(c[j]||0)<2);if(f===undefined)return;c[f]=(c[f]||0)+1;const nx=d.basic[i+1],fixed=!nx||nx[f]==="p";out.push({i,f,n:c[f],fixed,st:fixed?"fixed":c[f]>=2?"retired":"missed"})});return out}
+const NST={fixed:["Fixed by next slice","ok"],missed:["Not acted on","bad"],retired:["Retired after 2 tries · in report","grey"]};
+const srcAt=i=>{const M=MEDIA[key],f=M.frames[i];if(f!==undefined)return f;const sl=D().slices[i];if(!sl||!M.pool)return "";const L=M.pool[sl[M.pf]==="p"?"p":"f"];return L[i%L.length]};
+const frame=(src,{ph="",tc="",box=[],cap="",cls=""}={})=>`<figure class="frm ${cls}">${src?`<img src="${src}" alt="${cap||ph}" loading="lazy">`:`<div class="ph"><i></i><span>${ph}</span></div>`}${tc?`<span class="tc">${tc}</span>`:""}${box.map(b=>`<div class="bx ${b.k}" title="${b.t}" style="left:${b.x}%;top:${b.y}%;width:${b.w}%;height:${b.h}%"><span>${b.k==="good"?"✓":"✕"} ${b.t.split(" · ")[1]||""}</span></div>`).join("")}${cap?`<figcaption>${cap}</figcaption>`:""}</figure>`;
+function evalQ(d){
+  const E=d.factors.map((f,i)=>{if(f.k==="l")return{...f,i,val:f.v,bar:f.t,pass:!!f.ok};const r=d.slices.filter(s=>s[f.si]==="p").length/d.slices.length,rg=Array.isArray(f.th);return{...f,i,val:pct(r),bar:rg?`${Math.round(f.th[0]*100)}–${pct(f.th[1])}`:"≥ "+pct(f.th),pass:rg?r>=f.th[0]&&r<=f.th[1]:r>=f.th}});
+  const core=E.filter(f=>f.core),sup=E.filter(f=>!f.core),cm=core.filter(f=>f.pass).length,sm=sup.filter(f=>f.pass).length;
+  const reqMiss=d.rule.req.filter(i=>!E[i].pass),ok=cm===core.length&&sm>=d.rule.sup&&!reqMiss.length;
+  const parts=[],mc=core.filter(f=>!f.pass).map(f=>f.s);
+  if(mc.length)parts.push("fix "+join(mc)+" (core)");
+  if(reqMiss.length)parts.push("meet "+join(reqMiss.map(i=>E[i].s)));
+  const need=Math.max(0,d.rule.sup-sm);if(need)parts.push(`meet ${need} more of ${join(sup.filter(f=>!f.pass).map(f=>f.s),"or")}`);
+  return{E,core,sup,cm,sm,ok,next:parts.join(", then ")};
+}
+function renderQ(){
+  const d=D(),Q=evalQ(d);
+  $("qBench").textContent=d.bench+" sellers";
+  $("qChip").textContent=Q.ok?"Quality LIVE":"Not yet a Quality LIVE";$("qChip").className="chip"+(Q.ok?"":" bad");
+  const row=f=>`<tr class="${ff===f.si&&f.k==="s"?"on":""}"><td class="rn" data-l="Rank">${f.i+1}</td><td data-l="Factor">${f.k==="s"?`<button class="fx" data-x="${f.si}">${f.n}</button>`:`${f.n} <small>(whole LIVE)</small>`}${qm("f:"+f.s)}${lvt(f.lv)}</td><td class="r" data-l="This LIVE"><b class="${f.pass?"":"dn"}">${f.val}</b></td><td class="r" data-l="Bar">${f.bar}</td><td class="r" data-l="Met"><span class="mk ${f.pass?"p":""}" role="img" aria-label="${f.pass?"met":"missed"}">${f.pass?"✓":"✕"}</span></td></tr>`;
+  const supTxt=d.rule.sup?`meet at least ${d.rule.sup}`:`must meet ${join(d.rule.req.map(i=>String(i+1)))}`;
+  $("qt").innerHTML=`<tr class="grp"><td colspan="5">Core · must meet all ${Q.core.length}${qm("core")}</td></tr>`+Q.core.map(row).join("")+`<tr class="grp"><td colspan="5">Supporting · ${supTxt}</td></tr>`+Q.sup.map(row).join("");
+  $("verdict").className="verdict"+(Q.ok?" ok":"");
+  $("verdict").innerHTML=`<h3>${Q.ok?"This was a Quality LIVE":"Not yet a Quality LIVE"}</h3><div class="meta" style="margin-top:2px;font-size:13px">Rule for ${d.bench}: ${d.rule.txt.toLowerCase()}.</div>
+  <div class="row"><span>Core factors met</span><b class="${Q.cm<Q.core.length?"dn":"up"}">${Q.cm} of ${Q.core.length}</b></div>
+  <div class="row"><span>Supporting factors met</span><b>${Q.sm} of ${Q.sup.length}</b></div>
+  ${Q.ok?"":`<div class="ai"><strong>To qualify next time:</strong> ${Q.next}.</div>`}`;
+  const h=d.hist,qn=h.filter(Boolean).length;
+  $("hist").innerHTML=h.map((x,i)=>`<i class="${x?"q":""} ${i===h.length-1?"cur":""}" title="${i===h.length-1?"This LIVE":"Earlier LIVE"}: ${x?"Quality":"not Quality"}">${x?"✓":""}</i>`).join("")+`<span class="meta" style="font-size:12px;margin:0 0 6px 6px">← this LIVE</span>`;
+  $("histT").textContent=`${qn} of your last ${h.length} LIVEs ${qn===1?"was a":"were"} Quality LIVE${qn===1?"":"s"}. More than half makes you a Quality seller, which unlocks LIVE traffic support and your Level-up tasks.`;
+  $("tiers").innerHTML=TIERS.map((t,i)=>`<div class="${i===d.tier?"on":""}"><b>${t[0]} · ${t[1]}${i===d.tier?" <span class=\"chip\" style=\"margin-left:6px\">You</span>":""}</b><span>${t[2]}</span><span style="color:var(--ink);margin-top:2px;display:block">${t[3]}</span></div>`).join("")+`<div class="meta" style="font-size:12.5px">Higher levels have fewer Quality LIVEs to learn from, so the rule loosens.</div>`;
+}
+function stripColor(s){if(ff!==null)return s[ff]==="p"?"var(--good)":"var(--bad)";return col(rate(s))}
+function renderStrip(){
+  const d=D();
+  $("strip").innerHTML=d.slices.map((s,i)=>{const m=d.moments[i];return `<button data-i="${i}" aria-label="Slice ${tm(i*5)} to ${tm(i*5+5)}" aria-pressed="${i===sel}" style="background:${stripColor(s)}">${m?`<em style="background:${m.k==="good"?"var(--good)":"var(--bad)"}"></em>`:""}</button>`}).join("");
+  const f=ff===null?null:SF().find(x=>x.si===ff);
+  $("focus").hidden=!f;
+  if(f){const n=d.slices.filter(s=>s[ff]==="p").length;$("focus").innerHTML=`<span>Showing one factor: <b>${f.n}</b> · met in ${n} of ${d.slices.length} slices</span><button class="btn" id="fClear">Show all factors</button>`;$("fClear").onclick=()=>setFocus(null)}
+  $("slg").innerHTML=f?`<span style="--c:var(--good)">Factor met</span><span style="--c:var(--bad)">Factor missed</span>`:`<span style="--c:var(--good)">All or most factors met</span><span style="--c:var(--mid)">Some missed</span><span style="--c:var(--bad)">Most missed</span>`;
+}
+function setFocus(x){ff=x;renderStrip();renderQ()}
+const hms=t=>Math.floor(t/3600)+":"+String(Math.floor(t/60)%60).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+const tm=m=>hms(m*60);
+/* phone clock and nudge stamps get fake seconds so a 2-hour LIVE reads like one */
+const tclk=i=>hms(i*300+120+((i*137+23)%170)),tnd=i=>hms(i*300+40+((i*89+41)%60));
+const rate=s=>{const a=[...s].filter(c=>c!=="-");return a.filter(c=>c==="p").length/a.length};
+const col=r=>r>=.85?"var(--good)":r>=.6?"var(--mid)":"var(--bad)";
+const rp=k=>k>=1000?"Rp "+(k/1000).toFixed(1)+"M":"Rp "+k+"k";
+
+function renderSeller(){
+  const d=D();
+  $("hAv").innerHTML=avatar(d.shop,56);$("tag").textContent=d.tag;$("title").textContent=d.shop+" · "+d.live;$("meta").textContent=d.date;$("peers").textContent=d.peers;
+  $("score").innerHTML=d.score+"<small> /100</small>";
+  $("sb").style.width=d.score+"%";$("sp").style.left=d.peer+"%";
+  $("cmp").innerHTML=`<div><span>Peer average</span><b>${d.peer}</b></div><div><span>${d.nextL}</span><b>${d.next}</b></div><div><span>Gap to peers</span><b class="dn">${d.score-d.peer}</b></div>`;
+  {const Q=evalQ(d);$("qBadge").innerHTML=`<span class="mk ${Q.ok?"p":""}" aria-hidden="true">${Q.ok?"✓":"✕"}</span><span>${Q.ok?"Quality LIVE":"Not yet a Quality LIVE"} · ${Q.cm} of ${Q.core.length} core factors met</span><em>See why →</em>`}
+  {const w=d.dims.map(x=>({n:x[0],v:x[1],p:x[2],g:x[2]-x[1]})).sort((a,b)=>b.g-a.g)[0];$("bdHint").innerHTML=`Weakest: <b style="color:var(--ink)">${w.n}</b> ${w.v} vs peers ${w.p}`}
+  $("top3").innerHTML=d.recs.map((r,i)=>`<li><span class="rk">${i+1}</span><div><h3>${r.t}</h3><div class="cs"><span class="chip">est. GMV ${r.u}</span>${chan(r.fx)}</div><p>${r.why.split(/(?<=\.)\s/)[0]}</p></div><button class="thb" data-lb="${r.s}" aria-label="Open your moment at ${tm(r.s*5)}">${srcAt(r.s)?`<img src="${srcAt(r.s)}" alt="">`:""}See it at ${tm(r.s*5)}</button></li>`).join("");
+  $("mt").innerHTML=d.metrics.map(m=>`<tr><td data-l="Metric">${m[0]}</td><td class="r ${m[3]?"up":"dn"}" data-l="This LIVE">${m[1]}</td><td class="r" data-l="Peer avg">${m[2]}</td></tr>`).join("");
+  $("fN").textContent=SF().length;$("recFor").textContent=d.tag+" sellers";
+  {const N=nudges(d);$("toLive").textContent=`In-LIVE nudges: ${N.length} sent, ${N.filter(n=>n.fixed).length} acted on →`}
+  renderStrip();renderQ();
+  $("ticks").innerHTML=["0h","15m","30m","45m","1h","1h15","1h30","1h45"].map(m=>`<span>${m}</span>`).join("");
+  const M=MEDIA[key];
+  $("moments").innerHTML=Object.entries(d.moments).map(([i,m])=>{i=+i;return `<button class="mo" data-s="${i}" aria-pressed="${i===sel}">${frame(srcAt(i),{ph:"Replay frame",tc:tm(i*5),box:M.box[i]||[],cls:m.k})}<span class="t"><em class="dot ${m.k}"></em>${m.t}</span></button>`}).join("");
+  $("recs").innerHTML=d.recs.map((r,i)=>{const g=M.good[i]||{};return `<div class="rec" data-r="${r.s}"><div class="rk">${i+1}</div><div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center"><h3>${r.t}</h3><span class="chip">est. GMV ${r.u}</span><span class="chip grey">${r.fx}</span>${chan(r.fx)}</div>
+  <div class="vs">${frame(srcAt(r.s),{ph:"Your LIVE",tc:tm(r.s*5),box:M.box[r.s]||[],cap:"Your LIVE",cls:"bad zoom"})}${frame(g.img,{ph:"Top seller example",cap:g.cap||"Top seller",cls:"good"})}
+  <div class="vtx"><p style="margin-top:0">${r.how}</p><button class="lnk" data-s="${r.s}">See your slice at ${tm(r.s*5)} →</button>
+  <details><summary>Why this matters</summary><p>${r.why}</p><div class="ex">${r.ex}</div></details></div></div></div>`}).join("");
+  $("ck").innerHTML=d.check.map((c,i)=>`<li><label><input type="checkbox" data-pc="${i}" ${preS().ck.has(i)?"checked":""}>${c}</label></li>`).join("");
+  $("trk").innerHTML=d.track.map(t=>`<div><span>${t[0]}</span><b style="white-space:nowrap">${t[1]}</b></div>`).join("");
+  renderScript();renderDetail();drawRadar();drawTL();
+}
+function renderScript(){$("script").textContent=D().script[lang];document.querySelectorAll(".tabs [data-l]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lang))}
+function renderDetail(){
+  const d=D(),s=d.slices[sel],m=d.moments[sel],r=rate(s),sf=SF();
+  const fails=sf.filter(f=>s[f.si]==="f").map(f=>f.s);
+  const n=sf.length,p=sf.filter(f=>s[f.si]==="p").length;
+  const M=MEDIA[key],ai=m?m.ai.split(/(?<=\.)\s/)[0]:fails.length?"Missed here: "+join(fails)+".":"Every slice-level factor for your level was met.";
+  $("detail").innerHTML=`<div class="dg"><div>${frame(srcAt(sel),{ph:"Replay frame",tc:tm(sel*5),box:M.box[sel]||[],cls:(m?m.k:"")+" zoom"})}${(M.box[sel]||[]).length?`<ul class="ann">${M.box[sel].map(b=>`<li class="${b.k}">${b.t.replace(" · "," <b>")}</b></li>`).join("")}</ul>`:""}</div>
+  <div><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center"><h3>${tm(sel*5)}–${tm(sel*5+5)}</h3>${m?`<span class="chip ${m.k==="bad"?"bad":""}">${m.t}</span>`:""}</div>
+  <div class="meta" style="margin-top:2px;font-size:13px">${d.viewers[sel].toLocaleString("en")} viewers · ${rp(d.gmv[sel])}</div>
+  ${m?`<div class="q">“${m.q}”<span>${m.en}</span></div>`:""}
+  <div class="pills" aria-label="${p} of ${n} factors met">${sf.map(f=>{const c=s[f.si]==="p";return `<span class="pill ${c?"p":"f"}" title="#${f.i+1} ${f.n}">${c?"✓":"✕"} ${f.s}</span>`}).join("")}</div>
+  <div class="ai"><strong>AI:</strong> ${ai}</div>${nlink(sel)}${fbx()}</div></div>`;
+  document.querySelectorAll("#detail [data-fb]").forEach(b=>b.onclick=()=>{onFB(b.dataset.fb);renderDetail()});
+  $("detail").querySelector(".frm").onclick=()=>openLB(sel);
+  const nb=$("nGo");if(nb)nb.onclick=()=>{lvI=sel;go("live",false)};
+}
+function onFB(v){FB.set(key+":"+sel,v);if(v==="0"){const m=D().moments[sel];BAD.unshift({shop:D().shop,what:`“${m?m.t:"Slice check"}” at ${tm(sel*5)} — flagged by the seller from the report`,st:""});snack("Sent to your operator for review. Thanks for flagging it.")}}
+function chan(fx){const f=D().factors[+(fx.match(/\d+/)||[1])[0]-1],l=f&&f.lv;const c={B:["Nudged during the LIVE + this report",""],G:["This report + 1:1 coaching","grey"],A:["Inspiration ideas","ok"]}[l];return c?`<span class="chip ${c[1]}" title="Delivery channel for this requirement grade">${c[0]}</span>`:""}
+function fbx(){const v=FB.get(key+":"+sel);return `<div class="fb">${v===undefined?`Is this diagnosis right? <button data-fb="1">Yes</button><button data-fb="0">No, report it</button>`:`<span class="done">${v==="1"?"Thanks, noted.":"Thanks. Sent to your operator for review."}</span>`}</div>`}
+function nlink(i){const d=D(),n=nudges(d).find(n=>n.i===i),b=d.basic[i],f=NORDER.find(j=>b[j]==="f");if(!n&&f===undefined)return "";
+  const txt=n?`In-LIVE nudge sent: “${BASIC[n.f].t}” · ${NST[n.st][0].toLowerCase()}`:`Basic check missed (${BASIC[f].s}); nudge already used twice`;
+  return `<div class="nlink"><span>${txt}</span><button class="lnk" id="nGo" style="min-height:28px;padding:0">See in LIVE coach →</button></div>`}
+const sr=$("radar");
+function drawRadar(){
+  const W=sr.clientWidth,H=sr.clientHeight;if(!W||!H)return;const d=D(),cx=W/2,cy=H/2+4,R=Math.min(W/2-62,H/2-34),n=d.dims.length;
+  const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*R*v/100,cy+Math.sin(a)*R*v/100]};
+  let g="";[25,50,75,100].forEach(v=>{g+=`<polygon points="${d.dims.map((x,i)=>pt(i,v).join(",")).join(" ")}" fill="none" stroke="var(--line)"/>`});
+  d.dims.forEach((x,i)=>{const[a,b]=pt(i,100),[lx,ly]=pt(i,118);g+=`<line x1="${cx}" y1="${cy}" x2="${a}" y2="${b}" stroke="var(--line)"/><text x="${lx}" y="${ly+(ly<cy-R*.5?-18:ly>cy+R*.5?6:-6)}" text-anchor="${Math.abs(lx-cx)<8?"middle":lx<cx?"end":"start"}">${x[0]}<tspan x="${lx}" dy="15" style="fill:var(--ink);font-weight:600">${x[1]}</tspan></text>`});
+  g+=`<polygon points="${d.dims.map((x,i)=>pt(i,x[2]).join(",")).join(" ")}" fill="none" stroke="var(--peer)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  g+=`<polygon points="${d.dims.map((x,i)=>pt(i,x[1]).join(",")).join(" ")}" fill="var(--brand)" fill-opacity=".16" stroke="var(--brand)" stroke-width="2.5"/>`;
+  sr.innerHTML=g;
+}
+const st=$("tlsvg");
+function drawTL(){
+  const W=st.clientWidth,H=st.clientHeight;if(!W||!H)return;const d=D(),L=0,Rm=0,T=18,B=8,w=(W-L-Rm)/24;
+  const vm=Math.ceil(Math.max(...d.viewers)/500)*500,gm=Math.max(...d.gmv)*1.15;
+  const x=i=>L+i*w,yv=v=>T+(H-T-B)*(1-v/vm),yg=v=>H-B-(H-T-B)*.55*v/gm;
+  let g=`<rect x="${x(sel)}" y="${T-6}" width="${w}" height="${H-T-B+6}" fill="var(--ink)" fill-opacity=".07" rx="4"/>`;
+  [0,.5,1].forEach(f=>{const v=vm*f,y=yv(v);g+=`<line x1="${L}" x2="${W-Rm}" y1="${y}" y2="${y}" stroke="var(--line)"/>${f?`<text x="2" y="${y-5}">${v>=1000?(v/1000)+"k":v} viewers</text>`:""}`});
+  d.gmv.forEach((v,i)=>{g+=`<rect x="${x(i)+w*.18}" y="${yg(v)}" width="${w*.64}" height="${H-B-yg(v)}" fill="var(--bar)" rx="2"/>`});
+  g+=`<polyline points="${d.viewers.map((v,i)=>(x(i)+w/2)+","+yv(v)).join(" ")}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  Object.entries(d.moments).forEach(([i,m])=>{i=+i;g+=`<circle cx="${x(i)+w/2}" cy="${yv(d.viewers[i])}" r="5.5" fill="${m.k==="good"?"var(--good)":"var(--bad)"}" stroke="var(--bg)" stroke-width="2"/>`});
+  g+=`<rect x="${L}" y="0" width="${W-L-Rm}" height="${H}" fill="transparent" id="hit" style="cursor:pointer"/>`;
+  st.innerHTML=g;
+  st.querySelector("#hit").onclick=e=>{const r=st.getBoundingClientRect();pick(Math.max(0,Math.min(23,Math.floor((e.clientX-r.left-L)/w))))};
+}
+function pick(i){sel=i;document.querySelectorAll("#strip button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));document.querySelectorAll("#moments .mo").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.s===i));renderDetail();drawTL()}
+$("moments").onclick=e=>{const b=e.target.closest(".mo");if(b)openLB(+b.dataset.s)};
+$("top3").onclick=e=>{const b=e.target.closest("[data-lb]");if(b)openLB(+b.dataset.lb)};
+$("qBadge").onclick=()=>jump("qcard");
+$("qt").onclick=e=>{const b=e.target.closest(".fx");if(!b)return;const x=+b.dataset.x;setFocus(ff===x?null:x);if(ff!==null){const i=D().slices.findIndex(s=>s[x]==="f");if(i>=0)pick(i);$("strip").scrollIntoView({behavior:"smooth",block:"center"})}};
+const ro1=new ResizeObserver(()=>{drawRadar();drawTL()});ro1.observe(sr);ro1.observe(st);
+
+function renderOps(){
+  const rows=OPS.filter(o=>filt==="all"||o[5]==="Needs 1:1");
+  $("ot").innerHTML=rows.map(o=>{const st=booked.has(o[0])?"1:1 booked":o[5],[ind,lv]=o[1].split(" "),core=/\(core\)/.test(o[4]),wf=o[4].replace(/\s*\(core\)/,"");
+    return `<tr class="go ${o[5]==="Needs 1:1"&&!booked.has(o[0])?"flag":""}" data-n="${o[0]}"><td class="sc" data-l="Seller"><div class="sl">${avatar(o[0],40)}<div><button class="sn">${o[0]}</button><small>${ind} · Level ${lv.slice(1)}</small></div></div></td><td data-l="Score · vs last"><span style="white-space:nowrap"><b style="color:${scol(o[2])};font-size:16px">${o[2]}</b><span class="dl ${o[3]<0?"dn":"up"}">${o[3]<0?"↓":"↑"}${Math.abs(o[3])}</span></span></td><td data-l="Quality LIVEs">${o[7].replace("/"," of ")}</td><td data-l="Weakest factor"><span class="wf">${wf}${core?`<span class="lvtag C" title="Core factor">core</span>`:""}</span></td><td data-l="Status"><span class="chip ${stc(st)}">${st}</span></td><td class="r ac" data-l=""><button class="btn tip" data-n="${o[0]}">Send tip</button></td></tr>`}).join("");
+  $("fA").textContent=OPS.length;$("fF").textContent=OPS.filter(o=>o[5]==="Needs 1:1").length;
+  $("hb").innerHTML=HB.map(h=>`<div class="hb"><span>${h[0]}</span><b>${h[1]}%</b><i><b style="width:${h[1]}%"></b></i></div>`).join("");
+  document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filt));
+  renderTodo();
+}
+const toBook=()=>Math.max(0,2-OPS.filter(o=>o[5]==="Needs 1:1"&&booked.has(o[0])).length);
+function renderTodo(){
+  const b=toBook(),d=BAD.filter(x=>!x.st).length;
+  $("todo").innerHTML=`<button class="t1 ${b?"":"done"}" data-td="book"><b>${b||"✓"}</b>${b?`1:1${b>1?"s":""} still to book`:"All 1:1s booked"}<span>${6-b} of 6 flagged sellers booked</span><i aria-hidden="true">→</i></button>
+  <button class="t2 ${d?"":"done"}" data-td="disp"><b>${d||"✓"}</b>${d?`Disputed diagnos${d>1?"es":"is"} to review`:"No disputes waiting"}<span>Accepted cases retrain the model</span><i aria-hidden="true">→</i></button>
+  <button class="t3" data-td="grp"><b>12</b>Fashion sellers share one gap<span>Group session on try-on suggested</span><i aria-hidden="true">→</i></button>`;
+  $("bkN").textContent=`${6-b} of 6`;
+}
+$("todo").onclick=e=>{const t=e.target.closest("[data-td]");if(!t)return;const k=t.dataset.td;
+  if(k==="book"){filt="flag";renderOps();restoreTips();jump("selcard")}else if(k==="disp")jump("bq");else jump("hbcard")};
+$("grpGo").onclick=()=>snack("Workshop draft added to Thursday: two-host try-on and size replies, 12 sellers invited.");
+const sent=new Set();
+$("ot").addEventListener("click",e=>{
+  const t=e.target.closest(".tip");
+  if(t){e.stopPropagation();openTip(t.dataset.n);return}
+  const r=e.target.closest("tr.go");if(r)openDrw(r.dataset.n)
+});
+document.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{filt=b.dataset.f;renderOps();restoreTips()});
+function restoreTips(){document.querySelectorAll(".tip").forEach(t=>{const y=sent.has(t.dataset.n);t.textContent=y?"Tip sent ✓":"Send tip";t.disabled=y})}
+
+/* ---- shared overlays: dialog, snackbar, "?" popovers ---- */
+const dlg=$("dlg");let dlgMode="";
+function openDlg(mode,html,cls){dlgMode=mode;dlg.className="dlg"+(cls===true?" sm":cls?" "+cls:"");$("dlgIn").innerHTML=html;if(!dlg.open)dlg.showModal()}
+dlg.addEventListener("click",e=>{if(e.target===dlg||e.target.closest("[data-close]"))dlg.close()});
+dlg.addEventListener("close",()=>{dlgMode=""});
+dlg.addEventListener("keydown",e=>{if(dlgMode!=="lb")return;if(e.key==="ArrowRight"){const n=lbNav(1);if(n!==undefined)openLB(n)}if(e.key==="ArrowLeft"){const n=lbNav(-1);if(n!==undefined)openLB(n)}});
+let snTm=null;
+function snack(msg,undo){const n=$("snack"),u=$("snU");$("snT").textContent=msg;u.hidden=!undo;u.onclick=()=>{n.hidden=true;undo()};n.hidden=false;clearTimeout(snTm);snTm=setTimeout(()=>n.hidden=true,undo?6500:4000)}
+const qm=k=>`<button class="qm" data-g="${k}" aria-label="What does this mean?" aria-expanded="false">?</button>`;
+const GL={
+ score:["LIVE score","<p>A 0–100 summary of five dimensions, compared with sellers at your level and industry. Use it to track progress over time.</p><p>The Quality LIVE check below decides the badge and traffic support, not this score.</p>"],
+ lift:["Estimated GMV lift","<p>How much GMV per hour similar sellers gained after making this change. A guide for what to fix first, not a promise.</p><p>Illustrative figures in this prototype.</p>"],
+ quality:["Quality LIVE","<p>A LIVE that meets the standard top sellers at your level and industry reach. It is a pass or fail check on the factors most linked to sales, not a score.</p>"],
+ grade:["Requirement grade","<p><b style='display:inline;color:#fff'>Basic</b>: no extra effort, fix it on the spot. AI nudges you during the LIVE.</p><p><b style='display:inline;color:#fff'>Good</b>: needs practice. Covered in this report and in 1:1 coaching.</p><p><b style='display:inline;color:#fff'>Advanced</b>: optional ideas from top sellers.</p>"],
+ bar:["The bar","<p>What the top 35% of sellers at your level reach.</p><p><b style='display:inline;color:#fff'>≥</b> reach at least this. <b style='display:inline;color:#fff'>≤</b> stay under it. A <b style='display:inline;color:#fff'>range</b> means too little and too much both hurt.</p>"],
+ core:["Core factors","<p>The factors most strongly linked to sales at your level. A Quality LIVE must meet all of them. Supporting factors add on top.</p>"],
+ qseller:["Quality seller","<p>More than half of your LIVEs in the last 30 days were Quality LIVEs. Quality sellers get LIVE traffic support and Level-up tasks.</p>"],
+ slice:["5-minute slices","<p>AI cuts the replay into 5-minute pieces and checks every factor in each one. A factor's rate is the share of slices where it was met.</p>"],
+ qlives:["Quality LIVEs","<p>Quality LIVEs out of all LIVEs in the last 30 days. More than half makes a Quality seller.</p>"],
+ pctl:["Percentile","<p>The 65th percentile is the value 65% of peers fall below, so only the top 35% reach it. A higher percentile is a stricter bar.</p>"]};
+const GF={
+ "host energy":["How lively the host sounds and looks.","Voice energy, smiles and pace in each slice.","Stand, smile and greet viewers by name."],
+ "try-on":["Each item is worn on the body, not held up or left on a hanger.","Whether the item on screen is on a person.","One host changes into the next item while the other talks."],
+ "LIVE length":["Total time on air.","Counted once for the whole LIVE.","Plan at least 45 minutes."],
+ "pinned products":["Products pinned to the screen while you present them.","Counted from your LIVE settings.","Pin each item as you start talking about it."],
+ "size answers":["Size and fit questions in comments get a reply.","Size questions matched to what the host says next.","Reply with height, weight and the size worn."],
+ "local language":["The host speaks natural, everyday Bahasa Indonesia.","Speech in each slice.","Use the words your buyers use in comments."],
+ "fabric close-ups":["Close shots of fabric, stitching and details.","Close-ups in each slice. It is a healthy range: too few hides quality, too many slows the show.","One close-up per item, then step back."],
+ "size labels":["Model height, weight and size shown on screen.","On-screen text in each slice.","Keep a banner with each host's size."],
+ "calls to action":["Asking viewers to buy, with the price and basket number.","Price plus a buy prompt in each slice.","Say price and basket number after every item."],
+ "product in frame":["The product is visible and the picture is steady.","Every frame, for the product and for blur.","Phone on a tripod, and step back to a floor mark."],
+ "key specs":["Battery, capacity and power explained in plain words.","Specs that are explained, not just read out.","One spec at a time, each with a demo."],
+ "focused basket":["Number of products listed in the LIVE basket.","Products listed. It is a ceiling: too many split attention.","Keep the basket to your best 25 or fewer."],
+ "real-use demo":["The product shown working with real food, ice or water.","The product in use on camera.","Prep ingredients and run a demo every 15 minutes."],
+ "warranty proof":["Warranty, delivery time and other buyer proof, shown or said.","Proof shown or said in each slice. It is a healthy range: too little worries buyers, too much crowds the screen.","Keep a warranty banner up and say it every 15 minutes."],
+ "pre-LIVE videos":["Short videos posted in the 3 days before the LIVE.","Counted from your account.","Post 3 teasers with the LIVE time."],
+ "new products":["Share of new items in the basket.","Counted from your basket.","Add a few new arrivals every week."],
+ "recipe test":["A before-and-after or a recipe made on camera.","Before-and-after shots in each slice. An optional extra at your level.","Make one simple recipe per LIVE."],
+ "price and COD":["Price, cash on delivery and free shipping said together.","All three in each slice.","Repeat them after every demo."]};
+const pop=$("pop");let popB=null;
+function hidePop(){if(popB)popB.setAttribute("aria-expanded","false");pop.hidden=true;popB=null}
+function showPop(b){
+  const k=b.dataset.g;let h;
+  if(k.startsWith("f:")){const n=k.slice(2),g=GF[n],f=D().factors.find(x=>x.s===n);h=`<b>${f?f.n:n}</b><dl><dt>What it means</dt><dd>${g[0]}</dd><dt>What AI checks</dt><dd>${g[1]}</dd><dt>Quick fix</dt><dd>${g[2]}</dd></dl>`}
+  else{const g=GL[k];h=`<b>${g[0]}</b>${g[1]}`}
+  hidePop();pop.innerHTML=h;pop.hidden=false;popB=b;b.setAttribute("aria-expanded","true");
+  const r=b.getBoundingClientRect(),w=pop.offsetWidth,ph=pop.offsetHeight;
+  let x=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),y=r.bottom+8;if(y+ph>innerHeight-8)y=Math.max(8,r.top-ph-8);
+  pop.style.left=x+"px";pop.style.top=y+"px";
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".qm");if(b){e.preventDefault();e.stopPropagation();if(popB===b)hidePop();else showPop(b);return}if(!e.target.closest("#pop"))hidePop()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")hidePop()});
+addEventListener("scroll",()=>{if(popB)hidePop()},{passive:true});
+
+/* ---- key-moment lightbox ---- */
+let lbI=0;
+const MK=()=>Object.keys(D().moments).map(Number).sort((a,b)=>a-b);
+function recFor(i){const d=D(),M=MEDIA[key];let k=d.recs.findIndex(r=>r.s===i);if(k<0){const nums=(M.box[i]||[]).map(b=>+((b.t.match(/#(\d+)/)||[])[1]));k=d.recs.findIndex(r=>nums.includes(+((r.fx.match(/\d+/)||[])[0])))}return k}
+function lbNav(dir){const K=MK();return dir>0?K.find(x=>x>lbI):K.filter(x=>x<lbI).pop()}
+function openLB(i){pick(i);lbI=i;
+  const d=D(),M=MEDIA[key],m=d.moments[i],s=d.slices[i],sf=SF(),K=MK(),pos=K.indexOf(i),box=M.box[i]||[];
+  const k=m&&m.k==="good"?-1:recFor(i),r=d.recs[k],g=k>=0?M.good[k]:null;
+  const fails=sf.filter(f=>s[f.si]==="f").map(f=>f.s);
+  const ai=m?m.ai:fails.length?"Missed here: "+join(fails)+".":"Every slice-level factor for your level was met.";
+  const pv=lbNav(-1),nx=lbNav(1);
+  openDlg("lb",`<div class="dh"><h2 id="dlgT">${m?m.t:"Slice check"}</h2>${m?`<span class="chip ${m.k==="bad"?"bad":"ok"}">${m.k==="bad"?"Needs a fix":"Do more of this"}</span>`:""}<button class="dx" data-close aria-label="Close">✕</button></div>
+  <div class="db"><div class="lb ${g?"":"solo"}">
+    ${frame(srcAt(i),{ph:"Replay frame",tc:tm(i*5),box,cap:"Your LIVE",cls:m?m.k:""})}
+    ${g?frame(g.img,{ph:"Top seller example",cap:g.cap,cls:"good"}):""}
+    <div class="lbt">
+      <div class="meta" style="margin:0;font-size:13px">${tm(i*5)}–${tm(i*5+5)} · ${d.viewers[i].toLocaleString("en")} viewers · ${rp(d.gmv[i])}</div>
+      ${m?`<div class="q">“${m.q}”<span>${m.en}</span></div>`:""}
+      <div class="ai" style="margin-top:8px"><strong>AI:</strong> ${ai}</div>
+      ${box.length?`<ul class="ann" style="margin-top:10px">${box.map(b=>`<li class="${b.k}">${b.t.replace(" · "," <b>")}</b></li>`).join("")}</ul>`:""}
+      ${r?`<div class="fix"><b>Fix ${k+1} of 3 · est. GMV ${r.u}</b><p><b style="font-weight:600">${r.t}.</b> ${r.how}</p></div>`:m&&m.k==="good"?`<div class="fix ok"><b>Keep doing this</b><p>This slice beat your average. Make it the pattern for every item in your next LIVE.</p></div>`:""}
+      <div class="pills" style="margin-top:12px" aria-label="Factors in this slice">${sf.map(f=>{const c=s[f.si]==="p";return `<span class="pill ${c?"p":"f"}" title="#${f.i+1} ${f.n}">${c?"✓":"✕"} ${f.s}</span>`}).join("")}</div>
+      ${fbx()}
+    </div></div></div>
+  <div class="df"><button class="btn" data-lbn="${pv??""}" ${pv===undefined?"disabled":""}>← Previous</button><span class="meta" style="margin:0;font-size:13px">${pos>=0?`Moment ${pos+1} of ${K.length}`:`Slice at ${tm(i*5)}`}<span class="kh"> · use ← → keys</span></span><button class="btn" data-lbn="${nx??""}" ${nx===undefined?"disabled":""}>Next →</button><span class="sp"></span><button class="btn pri" id="lbTl">Show on timeline</button></div>`);
+  $("dlgIn").querySelectorAll("[data-lbn]").forEach(b=>b.onclick=()=>{if(b.dataset.lbn!=="")openLB(+b.dataset.lbn)});
+  $("dlgIn").querySelectorAll("[data-fb]").forEach(b=>b.onclick=()=>{onFB(b.dataset.fb);renderDetail();openLB(i)});
+  $("lbTl").onclick=()=>{dlg.close();$("detail").scrollIntoView({behavior:"smooth",block:"center"})};
+}
+
+/* ---- operator: AI-drafted tip composer ---- */
+const TIPF={"Try-on (core)":["try-on","Wear every item on camera, then do a slow turn so viewers see the fit.","try-on produk","Pakai setiap produk di depan kamera, lalu putar pelan supaya penonton lihat jatuhnya di badan."],
+ "Host energy (core)":["host energy","Open with energy: greet viewers by name and keep the hero product in your hands.","energi host","Buka dengan semangat: sapa penonton dengan nama dan pegang produk andalan."],
+ "Calls to action":["calls to action","Say the price and the basket number after every product, at least every 5 minutes.","ajakan beli dengan harga","Sebutkan harga dan nomor keranjang setelah setiap produk, minimal tiap 5 menit."],
+ "Product in frame":["keeping the product in frame","Put the phone on a stand and step back to a floor mark after every change.","produk tetap di frame","Pakai tripod dan kembali ke tanda di lantai setiap ganti produk."],
+ "Engagement (core)":["engagement","Ask viewers a question every few minutes and answer comments by name.","interaksi dengan penonton","Ajak penonton ngobrol tiap beberapa menit dan balas komentar dengan menyebut nama."],
+ "Real-use demo (core)":["real-use demos","Show each spec working with real food, ice or water instead of only talking about it.","demo pemakaian nyata","Tunjukkan setiap spesifikasi bekerja dengan buah, es, atau air, jangan hanya dijelaskan."],
+ "Close-up swatch":["close-up swatches","Swatch every shade close to the lens in daylight.","swatch close-up","Swatch setiap shade dekat kamera dengan cahaya alami."]};
+const CH={inbox:["Seller Center inbox","Send tip"],wa:["WhatsApp","Send on WhatsApp"],agenda:["1:1 agenda","Add to agenda"]};
+let TS={};
+function tipDraft(){const o=OPS.find(x=>x[0]===TS.n),f=TIPF[o[4]]||TIPF["Calls to action"],ind=o[1].split(" ")[0],n=o[0],sc=o[2];
+  if(TS.lang==="en")return TS.tone==="friendly"?`Hi ${n} team! Your last LIVE scored ${sc}, and one change would help most: ${f[0]}. ${f[1]} Top ${ind} sellers at your level do this for most of their LIVE. Want to try it next time? I can join a 15-minute call before you go live.`:`${n}: fix ${f[0]} first. ${f[1]} I'll check it in your next LIVE report.`;
+  return TS.tone==="friendly"?`Halo kak, tim ${n}! Skor LIVE terakhir kamu ${sc}, dan satu perubahan ini paling membantu: ${f[2]}. ${f[3]} Seller ${ind} teratas di level kamu melakukan ini hampir sepanjang LIVE. Mau coba di LIVE berikutnya? Aku bisa bantu lewat call 15 menit sebelum kamu mulai.`:`${n}: perbaiki ${f[2]} dulu. ${f[3]} Aku akan cek di laporan LIVE berikutnya.`}
+function opt(group,val,label){return `<button role="radio" data-o="${group}" data-v="${val}" aria-checked="${TS[group]===val}">${label}</button>`}
+function openTip(n){TS={n,ch:"inbox",lang:"en",tone:"friendly"};renderTip()}
+function renderTip(keepText){
+  const o=OPS.find(x=>x[0]===TS.n),f=TIPF[o[4]]||TIPF["Calls to action"],P2=o[6]&&P[o[6]],r=P2&&P2.recs[0];
+  const prev=keepText&&$("tipTx")?$("tipTx").value:null;
+  openDlg("tip",`<div class="dh"><span class="dot">AI</span><h2 id="dlgT">Send a tip to ${o[0]}</h2><button class="dx" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <div class="ctx" style="align-items:center">${avatar(o[0],28)}<span class="chip grey">${o[1]}</span><span class="chip ${o[2]<55?"bad":"grey"}">Score ${o[2]} (${o[3]>0?"+":""}${o[3]})</span><span class="chip bad">Weakest: ${o[4]}</span><span class="chip grey">Quality LIVEs ${o[7]}</span></div>
+    <div class="fld"><div class="lab">Send via</div><div class="opts" role="radiogroup" aria-label="Send via">${opt("ch","inbox","Seller Center inbox")}${opt("ch","wa","WhatsApp")}${opt("ch","agenda","Add to 1:1 agenda")}</div></div>
+    <div class="frow"><div class="fld"><div class="lab">Language</div><div class="opts" role="radiogroup" aria-label="Language">${opt("lang","en","English")}${opt("lang","id","Bahasa Indonesia")}</div></div>
+    <div class="fld"><div class="lab">Tone</div><div class="opts" role="radiogroup" aria-label="Tone">${opt("tone","friendly","Friendly")}${opt("tone","direct","Short and direct")}</div></div></div>
+    <div class="fld"><label for="tipTx">Message <span class="chip">AI draft · edit before sending</span></label><textarea id="tipTx"></textarea><div class="meta" id="tipN" style="font-size:12.5px;margin-top:4px"></div></div>
+    <div class="fld"><div class="lab">Attach</div><div class="att">${r?`<label><input type="checkbox" checked id="at1">Replay moment at ${tm(r.s*5)} with the problem marked</label><label><input type="checkbox" checked id="at2">Top-seller example for ${f[0]}</label>`:`<label><input type="checkbox" checked id="at1">This LIVE's diagnosis report</label>`}</div></div>
+    <div class="ai"><strong>After you send:</strong> AI tracks ${f[0]} in ${o[0]}'s next LIVE and shows the result in "Is the coach working?".</div>
+  </div>
+  <div class="df"><span class="sp"></span><button class="btn" data-close>Cancel</button><button class="btn pri" id="tipGo">${CH[TS.ch][1]}</button></div>`,true);
+  const tx=$("tipTx");tx.value=prev??tipDraft();const cnt=()=>$("tipN").textContent=tx.value.length+" characters";cnt();tx.oninput=cnt;
+  $("dlgIn").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{TS[b.dataset.o]=b.dataset.v;renderTip(b.dataset.o==="ch")});
+  $("tipGo").onclick=()=>{if(!tx.value.trim()){tx.focus();return}const n=TS.n,ch=TS.ch;sent.add(n);dlg.close();restoreTips();snack(ch==="agenda"?`Added to your 1:1 agenda with ${n}.`:`Tip sent to ${n} via ${CH[ch][0]}.`,()=>{sent.delete(n);restoreTips()})};
+}
+
+
+/* ---- operator: seller drawer ---- */
+const booked=new Set();
+const stc=st=>st==="Needs 1:1"?"bad":st==="1:1 booked"?"ok":st==="On track"?"":"grey";
+const scol=v=>v<55?"var(--bad)":v<70?"var(--mid)":"var(--good)";
+const DR={
+"Garis Menswear":{tr:[71,69,66,70,67,64],last:"Sat 5 Dec · 2h 00m · Rp 20.1M GMV",log:[["28 Nov","Tip on WhatsApp: size answers","Opened, not acted on yet"],["14 Nov","1:1 on two-host try-on","Done · try-on improved for one LIVE"]],ai:"Book a 1:1 on try-on. Their best slice, at 0:45:00, already shows the fix, so start from that clip."},
+"Mama Rina Snacks":{tr:[50,47,49,48,41],q:[0,0,0,0,0],last:"Fri 4 Dec · 1h 10m · Rp 3.2M GMV",miss:[["Host energy and enthusiasm (core)","38%","≥ 65%"],["Call to action with price","41%","≥ 55%"],["Product in frame, camera steady","62%","≥ 70%"]],log:[["20 Nov","Tip in inbox: host energy","Not opened"]],ai:"Biggest drop in your portfolio and no Quality LIVE in 30 days. Invite them to Thursday's FMCG host-energy session, then follow up 1:1."},
+"Dapur Sehat":{tr:[53,50,51,49],q:[0,0,0,0],last:"Thu 3 Dec · 55m · Rp 2.6M GMV",miss:[["Call to action with price","36%","≥ 55%"],["Halal or BPOM proof shown","30%","≥ 50%"],["Host energy and enthusiasm (core)","58%","≥ 65%"]],log:[],ai:"No contact yet. Start with a short tip on calls to action, a quick win at Level 1, before booking a 1:1."},
+"Ayu Hijab":{tr:[51,50,54,52,53],q:[0,0,1,0,0],last:"Sat 5 Dec · 1h 30m · Rp 6.8M GMV",miss:[["Product in frame, camera steady","55%","≥ 70%"],["Every item worn on camera (core)","57%","≥ 60%"],["Size and fit questions answered","50%","≥ 55%"]],log:[["7 Dec","Seller disputed “product out of frame”","Waiting for your review"]],ai:"Review the disputed case first. The hijab was being tied on, on camera, so the frame check may be too strict for this format."},
+"KopiKu Official":{tr:[44,46,45,50,48,57],q:[0,0,0,1,0,1],last:"Sun 6 Dec · 1h 45m · Rp 9.4M GMV",miss:[["Call to action with price","49%","≥ 55%"],["Tasting on camera","44%","≥ 50%"]],log:[["25 Nov","1:1 on calls to action","Done · score up 9 since"]],ai:"Improving since the 1:1. Send a short thank-you with one next step; no new 1:1 needed."},
+"Volt Mobile Store":{tr:[60,62,61,64,65,69],q:[0,1,0,1,0,1],last:"Fri 4 Dec · 2h 15m · Rp 41.7M GMV",miss:[["Engagement with viewers (core)","52%","≥ 60%"],["Key specs explained simply","55%","≥ 60%"]],log:[["7 Dec","Seller disputed “no call to action”","Waiting for your review"]],ai:"One more Quality LIVE makes them a Quality seller. A tip on engagement is the shortest path."},
+"Pintar Home":{tr:[74,69,71,70,72],last:"Wed 2 Dec · 2h 00m · Rp 99.8M GMV",log:[["27 Nov","Tip in inbox: real-use demos","Opened"]],ai:"Real-use demo is the core gap. Share the top-seller blending clip, then check the next LIVE before booking a 1:1."},
+"Glowlab ID":{tr:[74,77,73,79,78,76,81],q:[1,1,0,1,1,0,1],last:"Sat 5 Dec · 2h 30m · Rp 64.0M GMV",miss:[["Close-up swatch in daylight","63%","≥ 65%"]],log:[["18 Nov","Unlocked LIVE traffic support","Quality seller"]],ai:"On track and a Quality seller. Ask whether they would host a peer session for Beauty sellers at Levels 1–3."}};
+function spark(a){const W=424,H=64,mn=Math.min(...a)-3,mx=Math.max(...a)+3,x=i=>13+i*(W-26)/(a.length-1),y=v=>H-6-(H-26)*(v-mn)/(mx-mn),L=a.length-1;
+  return `<svg viewBox="0 0 ${W} ${H}" class="spk" role="img" aria-label="Score over the last ${a.length} LIVEs: ${a.join(", ")}"><polyline points="${a.map((v,i)=>x(i)+","+y(v)).join(" ")}" fill="none" stroke="var(--brand)" stroke-width="2" stroke-linejoin="round"/>${a.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===L?4:2.5}" fill="${i===L?"var(--brand)":"var(--bg)"}" stroke="var(--brand)" stroke-width="1.5"/>`).join("")}<text x="${x(L)}" y="${y(a[L])-9}" text-anchor="end">${a[L]}</text><text x="${x(0)}" y="${y(a[0])-9}" style="fill:var(--muted);font-weight:500">${a[0]}</text></svg>`}
+function drwMiss(o){if(o[6])return evalQ(P[o[6]]).E.filter(f=>!f.pass).sort((a,b)=>(b.core||0)-(a.core||0)||a.i-b.i).slice(0,3).map(f=>[(f.core?f.n.replace(/\s*\(.*\)$/,"")+" (core)":f.n),f.val,f.bar]);return DR[o[0]].miss}
+let drN="";
+function openDrw(n){drN=n;
+  const o=OPS.find(x=>x[0]===n),R=DR[n],k=o[6],q=k?P[k].hist:R.q,qn=q.filter(Boolean).length,miss=drwMiss(o),st=booked.has(n)?"1:1 booked":o[5];
+  const log=[...(booked.has(n)?[["Today","1:1 requested for Thu 10 Dec, 15:00","Waiting for the seller to confirm"]]:[]),...(sent.has(n)?[["Today","Tip sent","AI will track it in the next LIVE"]]:[]),...R.log];
+  openDlg("drw",`<div class="dh">${avatar(n,44)}<div style="flex:1;min-width:0"><h2 id="dlgT">${n}</h2><div class="meta" style="margin:0;font-size:13px">${o[1].replace(/ L(\d)$/," · Level $1")}</div></div><button class="dx" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <div class="ctx"><span class="chip ${stc(st)}">${st}</span><span class="chip grey">Weakest: ${o[4]}</span></div>
+    <div class="dk"><div><span>Last LIVE score</span><b class="num" style="color:${scol(o[2])}">${o[2]}</b><em class="${o[3]<0?"dn":"up"}">${o[3]>0?"+":""}${o[3]} vs the LIVE before</em></div><div><span>Quality LIVEs, last 30 days${qm("qlives")}</span><b class="num">${qn} of ${q.length}</b><em>${qn*2>q.length?"Quality seller":"Needs more than half"}</em></div></div>
+    <div class="meta" style="font-size:13px;margin-top:8px">Last LIVE: ${R.last}</div>
+    <h3>Score and Quality LIVEs, oldest to newest</h3>${spark(R.tr)}
+    <div class="hist" style="justify-content:space-between;padding:0 0 0 0" aria-label="${qn} of ${q.length} were Quality LIVEs">${q.map((x,i)=>`<i class="${x?"q":""} ${i===q.length-1?"cur":""}" title="${x?"Quality LIVE":"Not a Quality LIVE"}">${x?"✓":""}</i>`).join("")}</div>
+    <h3>Missed most in the last LIVE</h3>
+    <table class="mini"><thead><tr><th>Factor</th><th class="r">This LIVE</th><th class="r">Bar</th></tr></thead><tbody>${miss.map(m=>`<tr><td>${m[0]}</td><td class="r dn"><b>${m[1]}</b></td><td class="r" style="white-space:nowrap">${m[2]}</td></tr>`).join("")}</tbody></table>
+    <h3>Coaching history</h3>
+    ${log.length?`<ul class="hl">${log.map(l=>`<li><span>${l[0]}</span><div><b>${l[1]}</b><em>${l[2]}</em></div></li>`).join("")}</ul>`:`<div class="meta" style="font-size:14px">No contact in the last 30 days.</div>`}
+    <div class="ai" style="margin-top:16px"><strong>AI suggests:</strong> ${R.ai}</div>
+  </div>
+  <div class="df">${k?`<button class="btn" id="drRep">Open full report</button>`:""}<span class="sp"></span><button class="btn" id="drBk" ${booked.has(n)?"disabled":""}>${booked.has(n)?"1:1 booked ✓":"Book a 1:1"}</button><button class="btn pri" id="drTip" ${sent.has(n)?"disabled":""}>${sent.has(n)?"Tip sent ✓":"Send tip"}</button></div>`,"drw");
+  const rb=$("drRep");if(rb)rb.onclick=()=>{dlg.close();key=k;ff=null;$("prof").value=key;sel=Object.keys(P[key].moments).map(Number).find(i=>P[key].moments[i].k==="bad");go("seller",false)};
+  $("drBk").onclick=()=>{booked.add(n);renderOps();restoreTips();openDrw(n);snack(`1:1 request sent to ${n} for Thu 10 Dec, 15:00.`,()=>{booked.delete(n);renderOps();restoreTips();if(dlgMode==="drw"&&drN===n)openDrw(n)})};
+  $("drTip").onclick=()=>openTip(n);
+}
+
+/* ---- pre-LIVE check (seller) ---- */
+const PRE={};
+const preS=()=>PRE[key]||(PRE[key]={ck:new Set(),cam:0,fixed:new Set()});
+const CAM={fashion:[["Product in frame","ok"],["Clean background","warn","Clutter at the left edge of the shot. Move it out before you start."],["Light and focus","ok"],["Camera steady","ok"],["Voice volume","ok"]],
+ home:[["Product in frame","ok"],["Clean background","ok"],["Light and focus","warn","Bright window behind the host. Turn so the light falls on your face."],["Camera steady","ok"],["Voice volume","ok"]]};
+let camTm=null;
+function renderPre(focusSel){
+  const d=D(),S=preS(),C=CAM[key],r=d.recs[0],tr=d.track[0];
+  const camOK=S.cam===2?C.filter((c,i)=>c[1]==="ok"||S.fixed.has(i)).length:0,total=C.length+d.check.length,done=camOK+S.ck.size;
+  const db=dlgMode==="pre"&&$("dlgIn").querySelector(".db"),top=db?db.scrollTop:0;
+  openDlg("pre",`<div class="dh"><span class="dot">AI</span><div style="flex:1;min-width:0"><h2 id="dlgT">Pre-LIVE check</h2><div class="meta" style="margin:0;font-size:13px">${d.shop} · next LIVE · about 2 minutes</div></div><button class="dx" data-close aria-label="Close">✕</button></div>
+  <div class="db">
+    <div class="prog"><span style="font-size:14px"><b>${done} of ${total}</b> <span class="meta" style="margin:0">ready</span></span><i role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}" aria-label="Checklist progress"><b style="width:${done/total*100}%"></b></i></div>
+    <section class="pg"><div class="pgh"><h3>1 · Camera and sound <span class="lvtag B">Basic</span></h3>${S.cam===0?`<button class="btn pri" id="camGo">Run AI camera check</button>`:S.cam===1?`<span class="meta scan">Checking a 10-second preview…</span>`:`<button class="lnk" id="camGo" style="min-height:32px;padding:0">Run again</button>`}</div>
+      <div class="meta" style="margin-top:2px;font-size:13px">The same basics LIVE coach watches during your LIVE, checked before you start.</div>
+      <ul class="cl">${C.map((c,i)=>{const s=S.cam<2?"wait":c[1]==="ok"||S.fixed.has(i)?"ok":"warn";return `<li class="${s}${S.cam===1?" run":""}"><span class="st" aria-label="${s==="ok"?"passed":s==="warn"?"needs a fix":"not checked yet"}">${s==="ok"?"✓":s==="warn"?"!":"·"}</span><div><b style="font-weight:600">${c[0]}</b>${s==="warn"?`<em>${c[2]}</em>`:s==="ok"&&S.fixed.has(i)?`<em>Fixed</em>`:""}</div>${s==="warn"?`<button class="btn" data-fixc="${i}">I fixed it</button>`:""}</li>`}).join("")}</ul></section>
+    <section class="pg"><h3>2 · Your plan for this LIVE</h3><div class="meta" style="margin-top:2px;font-size:13px">From your last report. Ticks stay in sync with the action pack.</div><ul class="ck">${d.check.map((c,i)=>`<li><label><input type="checkbox" data-pc="${i}" ${S.ck.has(i)?"checked":""}>${c}</label></li>`).join("")}</ul></section>
+    <section class="pg"><h3>3 · Focus for this LIVE <span class="lvtag">Good</span></h3>
+      <div class="fix"><b>${r.t}</b><p>${r.how}</p></div>
+      <div class="meta" style="font-size:13px;margin-top:6px">Tracked in your next report: ${tr[0].toLowerCase()}, ${tr[1]}. LIVE coach won't nudge you on this; it only nudges on basics.</div>
+      <button class="lnk" id="preCopy">Copy opening script</button></section>
+  </div>
+  <div class="df"><span class="meta" style="margin:0;font-size:13px">${done<total?`${total-done} left · you can still go live`:"All set"}</span><span class="sp"></span><button class="btn" data-close>Later</button><button class="btn pri" id="preGo">${done<total?"Go LIVE anyway":"Go LIVE with coach on"}</button></div>`,true);
+  if(top)$("dlgIn").querySelector(".db").scrollTop=top;
+  const cg=$("camGo");if(cg)cg.onclick=()=>{S.cam=1;S.fixed.clear();renderPre();clearTimeout(camTm);camTm=setTimeout(()=>{S.cam=2;if(dlgMode==="pre")renderPre()},1600)};
+  $("dlgIn").querySelectorAll("[data-fixc]").forEach(b=>b.onclick=()=>{S.fixed.add(+b.dataset.fixc);renderPre()});
+  $("dlgIn").querySelectorAll("[data-pc]").forEach(b=>b.onchange=()=>{const i=+b.dataset.pc;b.checked?S.ck.add(i):S.ck.delete(i);syncCk();renderPre(`[data-pc="${i}"]`)});
+  $("preCopy").onclick=async()=>{try{await navigator.clipboard.writeText(d.script[lang]);snack("Opening script copied.")}catch(e){snack("Couldn't copy. Open the action pack to copy it.")}};
+  $("preGo").onclick=()=>{dlg.close();lvI=0;if(curView()!=="live")go("live",false);else seekTo(0);lvStop();lvPlay();snack("You're live. LIVE coach nudges only when a basic slips, at most twice per issue.")};
+  if(focusSel){const f=$("dlgIn").querySelector(focusSel);if(f)f.focus()}
+}
+function syncCk(){const S=preS();document.querySelectorAll("#ck [data-pc]").forEach(b=>b.checked=S.ck.has(+b.dataset.pc))}
+$("ck").onchange=e=>{const b=e.target.closest("[data-pc]");if(!b)return;const S=preS(),i=+b.dataset.pc;b.checked?S.ck.add(i):S.ck.delete(i)};
+$("preBtn").onclick=()=>{lvStop();renderPre()};
+$("preBtn2").onclick=()=>renderPre();
+
+/* ---- about this data ---- */
+function openAbout(){openDlg("about",`<div class="dh"><h2 id="dlgT">About this data</h2><button class="dx" data-close aria-label="Close">✕</button></div>
+  <div class="db about">
+    <p>A course prototype that shows how AI could diagnose sellers' LIVE streams and coach them. Nothing here comes from a real platform.</p>
+    <h3>What is made up</h3><ul><li><b>LiveShop</b> is a fictional platform.</li><li><b>Sellers</b>, including Garis Menswear, Pintar Home and the operator's portfolio, are fictional.</li><li><b>All figures</b> are illustrative assumptions: scores, viewers, GMV, bars, estimated lifts, funnel and holdout results.</li><li>Bahasa Indonesia lines are drafts for illustration.</li></ul>
+    <h3>Method shown</h3><ul><li>AI cuts each LIVE into 5-minute slices and checks every factor in each slice.</li><li>For each seller level and industry, the 10 factors most linked to GMV per hour are ranked. The strongest are core factors.</li><li>Most bars are what the top 35% of peers at the same level and industry reach (the 65th percentile). Some are a ceiling or a healthy range.</li><li>A Quality LIVE meets every core factor plus the supporting rule for its level. A Quality seller has Quality LIVEs more than half the time over 30 days.</li><li>Basic requirements are nudged during the LIVE, at most twice per issue. Good ones go to the report and 1:1 coaching. Advanced ones are ideas.</li></ul>
+    <h3>Video frames</h3><p>Frames come from public live clips and are shown for teaching and reference only. Any brand names visible in them belong to their owners and imply no endorsement.</p>
+  </div>
+  <div class="df"><span class="sp"></span><button class="btn pri" data-close>Got it</button></div>`,true)}
+document.addEventListener("click",e=>{if(e.target.closest("[data-about]"))openAbout()});
+
+/* ---- guided tour ---- */
+const TOUR={seller:[["#scoreCard","Your score, and whether it counts","The score tracks progress against peers. The badge underneath says whether this LIVE met the Quality standard, which is what unlocks traffic support."],
+ ["#t3card","Start with these 3 fixes","Ranked by how much each change helped similar sellers. Tap a thumbnail to see the exact moment in your LIVE."],
+ ["#scoreCard .qm","Not sure what something means?","Tap any ? for a plain explanation. Every factor has one, with a quick fix."],
+ ["#moments","Your key moments","AI marks the slices that moved viewers and sales. Tap one to open it full size next to a top-seller example."],
+ ["#nav [data-v=live]","Before and during your next LIVE","LIVE coach runs a 2-minute pre-LIVE check, then nudges you only when a basic slips."]],
+ operator:[["#ot tr","Click a seller for the full picture","Score trend, Quality LIVEs, what they miss most and your coaching history, in one panel."],
+ ["#ot .tip","Send an AI-drafted tip","AI writes it from the seller's weakest factor. Pick the channel, language and tone, and edit before sending."],
+ ["#loopcard","Is the coach working?","Follow nudges and reports through to Quality LIVEs, and compare with a holdout group that gets no coach."],
+ ["#thcard","Tune the Quality bar","Move the bar to see how many LIVEs qualify, and whether Quality LIVEs still sell more."]]};
+let TU=null;
+const seen=v=>{try{return localStorage.getItem("ls-tour-"+v)==="1"}catch(e){return false}};
+function tourStart(v){if(!TOUR[v])return;hidePop();toast(false);if(dlg.open)dlg.close();TU={v,i:0};$("tourbg").hidden=false;tourShow()}
+function tourEnd(){if(!TU)return;try{localStorage.setItem("ls-tour-"+TU.v,"1")}catch(e){}TU=null;["tourbg","tourh","tour"].forEach(id=>$(id).hidden=true);$("tourBtn").focus({preventScroll:true})}
+function tourShow(){
+  const L=TOUR[TU.v],[q,t,x]=L[TU.i],el=document.querySelector(q),n=L.length,last=TU.i===n-1;
+  if(!el){if(!last){TU.i++;tourShow()}else tourEnd();return}
+  const r=el.getBoundingClientRect(),hdr=innerWidth<=860?56:68;
+  if(!el.closest("#nav")&&(r.top<hdr||r.bottom>innerHeight-16)){const tall=r.height>innerHeight*.55;scrollTo({top:tall?r.top+scrollY-hdr-12:r.top+scrollY-(innerHeight-r.height)/2,behavior:"instant"})}
+  $("tour").innerHTML=`<div class="meta" style="margin:0;font-size:12.5px">Step ${TU.i+1} of ${n}</div><h3 id="tourT">${t}</h3><p>${x}</p><div class="tf">${last?"":`<button class="lnk" id="tuSkip" style="min-height:34px;padding:0">Skip tour</button>`}<span class="sp"></span>${TU.i?`<button class="btn" id="tuBack">Back</button>`:""}<button class="btn pri" id="tuNext">${last?"Done":"Next"}</button></div>`;
+  $("tour").hidden=false;$("tourh").hidden=false;tourPos();
+  $("tuNext").onclick=()=>{if(last)tourEnd();else{TU.i++;tourShow()}};
+  const b=$("tuBack");if(b)b.onclick=()=>{TU.i--;tourShow()};
+  const s=$("tuSkip");if(s)s.onclick=tourEnd;
+  $("tuNext").focus({preventScroll:true});
+}
+function tourPos(){if(!TU)return;const el=document.querySelector(TOUR[TU.v][TU.i][0]);if(!el)return;
+  const r=el.getBoundingClientRect(),p=6,h=$("tourh"),c=$("tour"),w=c.offsetWidth,ch=c.offsetHeight;
+  h.style.left=r.left-p+"px";h.style.top=r.top-p+"px";h.style.width=r.width+2*p+"px";h.style.height=r.height+2*p+"px";
+  let x=Math.max(8,Math.min(innerWidth-w-8,r.left)),y=r.bottom+p+10;
+  if(y+ch>innerHeight-8){y=r.top-p-10-ch;if(y<8)y=Math.max(8,innerHeight-ch-12);}
+  if(el.closest("#nav")&&innerWidth>860){x=r.right+p+12;y=Math.max(8,Math.min(innerHeight-ch-8,r.top-10))}
+  c.style.left=x+"px";c.style.top=y+"px"}
+addEventListener("resize",tourPos);addEventListener("scroll",tourPos,{passive:true});
+document.addEventListener("keydown",e=>{if(!TU)return;if(e.key==="Escape"){e.preventDefault();tourEnd()}else if(e.key==="ArrowRight"&&!e.target.closest("input,textarea"))$("tuNext").click();else if(e.key==="ArrowLeft"&&TU.i){TU.i--;tourShow()}});
+$("tourbg").onclick=()=>$("tuNext").focus();
+$("tourBtn").onclick=()=>{const v=curView()==="operator"?"operator":"seller";if(curView()==="live")go("seller",false);setTimeout(()=>tourStart(v),60)};
+
+/* ---- LIVE coach page: real video replay ----
+   The 2-hour LIVE is replayed from a short clip. "sync" maps slices to clip time through anchors chosen so the
+   nudges land on matching footage (walk-out at the start, blurry walk-past, product out of frame).
+   "loop" runs the timeline on a clock and loops a short clip underneath. Clips are fetched as blobs so seeking
+   works on simple local servers without range requests. */
+const VID={fashion:{src:"videos/fashion_live.mp4",mode:"sync",map:[[0,0],[12,33.5],[15,40.5],[18,87.5],[24,104.8]],skip:[[26.9,28.45]]},
+ home:{src:"videos/home_live.mp4",mode:"loop",sps:4}};
+let lvI=0,lvPos=0,lvPlaying=false,lvRaf=0,lvClosed=-1,lvKey="",lvBagKey="",lvSlice=-1,lvLast=0,lvMuted=true;
+const noff=i=>40+((i*89+41)%60);
+const vEl=()=>$("lvV");
+function p2t(p){const V=VID[key];if(V.mode==="loop"){const d=(vEl()&&vEl().duration)||17.4;return (p*V.sps)%d}const m=V.map;for(let k=1;k<m.length;k++)if(p<=m[k][0]){const[a,ta]=m[k-1],[b,tb]=m[k];return ta+(p-a)/(b-a)*(tb-ta)}return m[m.length-1][1]}
+function t2p(t){const m=VID[key].map;for(let k=1;k<m.length;k++)if(t<=m[k][1]){const[a,ta]=m[k-1],[b,tb]=m[k];return a+(t-ta)/(tb-ta)*(b-a)}return 24}
+const blobs={};
+async function loadVid(){const V=VID[key],v=vEl();if(blobs[V.src]){v.src=blobs[V.src];return}
+  try{const r=await fetch(V.src);if(!r.ok)throw 0;const u=URL.createObjectURL(await r.blob());blobs[V.src]=u;if(vEl()===v)v.src=u}catch(e){if(vEl()===v)v.src=V.src}}
+function renderLive(){
+  const d=D(),N=nudges(d),acted=N.filter(n=>n.fixed).length,ret=N.filter(n=>n.st==="retired").length,V=VID[key];
+  $("lvAv").innerHTML=avatar(d.shop,56);$("lvTitle").textContent=d.shop+" · "+d.live;$("lvMeta").textContent=d.date;
+  $("lvK").innerHTML=`<div><div class="num">${N.length}</div><p>Nudges sent</p></div><div><div class="num up">${acted}</div><p>Fixed by the next slice</p></div><div><div class="num ${ret?"dn":""}">${ret}</div><p>Retired, sent to the report</p></div>`;
+  $("lvMarks").innerHTML=N.map(n=>`<i style="left:${(n.i+noff(n.i)/300)/24*100}%;background:${n.fixed?"var(--good)":"var(--bad)"}" title="${tnd(n.i)} ${BASIC[n.f].t}"></i>`).join("");
+  $("lvCap").textContent=V.mode==="sync"?"Host's phone · the 2-hour LIVE replayed in under 2 minutes":"Host's phone · 2-hour LIVE replayed in 1:36 over a looping clip";
+  if(lvKey!==key){lvStop();lvKey=key;
+    $("phone").innerHTML=`<video id="lvV" playsinline preload="auto" aria-label="Replay of the LIVE"></video><div class="vload" id="lvLoad">Loading replay…</div><div class="top"><span class="on">● LIVE</span><span id="lvClk"></span><span class="sp"></span><span id="lvW"></span></div><div class="bag" id="lvBag"></div>`;
+    const v=vEl();v.muted=lvMuted;v.loop=V.mode==="loop";
+    v.addEventListener("loadedmetadata",()=>{$("lvLoad").hidden=true;try{v.currentTime=p2t(lvPos)}catch(e){}if(lvPlaying)v.play().catch(()=>{})});
+    v.addEventListener("ended",()=>{if(VID[key].mode==="sync"){lvPos=24;paint(true);lvStop()}});
+    loadVid()}
+  seekTo(lvI);
+}
+function seekTo(p){lvPos=Math.max(0,Math.min(24,p));const v=vEl();if(v&&v.readyState>=1){try{v.currentTime=p2t(lvPos)}catch(e){}}lvLast=performance.now();paint(true)}
+function paint(force){
+  const d=D(),N=nudges(d),i=Math.min(23,Math.floor(lvPos)),b=d.basic[i],nu=N.find(n=>n.i===i);
+  if(i!==lvSlice){if(lvClosed!==i)lvClosed=-1}
+  lvI=i;$("lvR").value=lvPos;
+  const clk=hms(Math.min(7200,Math.floor(lvPos*300)));$("lvT").textContent=clk+" / 2:00:00";$("lvClk").textContent=clk;
+  const show=nu&&(lvPos-i)*300>=noff(i),fails=NORDER.filter(j=>b[j]==="f"),closed=lvClosed===i;
+  const st=[key,i,show?1:0,closed?1:0].join();
+  if(st!==lvBagKey||force){lvBagKey=st;
+    const card=show&&!closed?`<div class="nudge" role="status"><span class="dot">AI</span><b>${BASIC[nu.f].t}</b><button id="lvX" aria-label="Close nudge">✕</button><p>${BASIC[nu.f].x}${nu.n>1?" <small style=\"color:var(--muted)\">· 2nd and last reminder</small>":""}</p></div>`
+     :show&&closed?`<div class="okp wait">Nudge closed by host</div>`
+     :nu?`<div class="okp wait">AI checking this slice…</div>`
+     :fails.length?`<div class="okp wait">Nudge for ${BASIC[fails[0]].s} already shown twice. It goes to the post-LIVE report.</div>`:`<div class="okp">✓ Basics look good</div>`;
+    $("lvBag").innerHTML=`<div class="bh"><span>Shopping bag · LIVE coach</span><span>6 basic checks</span></div>${card}`;
+    const x=$("lvX");if(x)x.onclick=()=>{lvClosed=i;paint(true)};
+  }
+  if(i!==lvSlice||force){lvSlice=i;
+    $("lvW").textContent=d.viewers[i].toLocaleString("en")+" watching";
+    $("lvB").innerHTML=BASIC.map((c,j)=>`<li><span class="mk ${b[j]==="p"?"p":""}" role="img" aria-label="${b[j]==="p"?"met":"missed"}">${b[j]==="p"?"✓":"✕"}</span>${c.s[0].toUpperCase()+c.s.slice(1)}</li>`).join("");
+    $("lvLog").innerHTML=N.map(n=>`<li><button data-i="${n.i}" aria-pressed="${n.i===i}"><span class="tcx">${tnd(n.i)}</span><span>${BASIC[n.f].t}${n.n>1?" <small style=\"color:var(--muted)\">(2nd)</small>":""}</span><span class="chip ${NST[n.st][1]}">${NST[n.st][0]}</span></button></li>`).join("");
+  }
+}
+function tick(now){if(!lvPlaying)return;const V=VID[key],v=vEl();
+  if(V.mode==="sync"){let t=v.currentTime;for(const[a,b]of V.skip||[])if(t>=a&&t<b){v.currentTime=b;t=b}lvPos=t2p(t)}
+  else{lvPos+=(now-lvLast)/1000/V.sps;if(lvPos>=24){lvPos=24;paint();lvStop();return}}
+  lvLast=now;paint();lvRaf=requestAnimationFrame(tick)}
+function lvPlay(){if(lvPos>=23.98)seekTo(0);lvPlaying=true;$("lvPlay").textContent="❚❚ Pause";lvLast=performance.now();const v=vEl();if(v&&v.src)v.play().catch(()=>{});lvRaf=requestAnimationFrame(tick)}
+function lvStop(){lvPlaying=false;cancelAnimationFrame(lvRaf);const v=$("lvV");if(v)v.pause();$("lvPlay").textContent="▶ Play"}
+$("lvPlay").onclick=()=>{if(lvPlaying)lvStop();else lvPlay()};
+$("lvR").oninput=e=>seekTo(+e.target.value);
+$("lvSnd").onclick=()=>{lvMuted=!lvMuted;const v=vEl();if(v)v.muted=lvMuted;$("lvSnd").textContent=lvMuted?"Sound off":"Sound on";$("lvSnd").setAttribute("aria-pressed",!lvMuted)};
+$("lvLog").onclick=e=>{const b=e.target.closest("[data-i]");if(b){const i=+b.dataset.i;seekTo(i+noff(i)/300+.002)}};
+document.querySelectorAll("#nav [data-v]").forEach(b=>b.onclick=()=>{const j=b.dataset.j;if(curView()!==b.dataset.v)go(b.dataset.v,false);if(j&&j!=="opstop")jump(j);else window.scrollTo(0,0);if(b.dataset.v==="operator"){document.querySelectorAll("#nav [data-v=operator]").forEach(x=>x===b?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"))}});
+document.querySelectorAll("#nav [data-sub] button").forEach(b=>b.onclick=()=>jump(b.dataset.j));
+function jump(id){const e=$(id);if(!e)return;const top=e.getBoundingClientRect().top+scrollY-(innerWidth<=860?60:72);scrollTo({top,behavior:"smooth"})}
+$("toLive").onclick=()=>{const n=nudges(D()).find(n=>n.i===sel);lvI=n?n.i:0;go("live",false)};
+
+
+/* ---- coaching loop, bad cases, funnel (operator) ---- */
+const BAD=[{shop:"Ayu Hijab",what:"“Product out of frame” at 0:40:18 — the hijab was being tied on, on camera",st:""},{shop:"Volt Mobile Store",what:"“No call to action” at 1:10:42 — the call to action was in the pinned comment",st:""}];
+const FUN1=[["Nudges shown",1180,""],["Not closed by host",930,""],["Fixed by next slice",590,""]];
+const FUN2=[["Reports sent",131,""],["Opened",96,""],["Action pack used",58,"script copied or checklist ticked"],["Tracked fix met next LIVE",37,""],["Next LIVE was Quality",21,""]];
+function funnel(id,F){const m=F[0][1];$(id).innerHTML=F.map((f,i)=>`<span>${f[0]}${f[2]?`<br><em>${f[2]}</em>`:""}</span><i><b style="width:${f[1]/m*100}%"></b></i><span><b>${f[1].toLocaleString("en")}</b>${i?` <em>${Math.round(f[1]/F[i-1][1]*100)}%</em>`:""}</span>`).join("")}
+function renderLoop(){
+  $("bq").innerHTML=BAD.map((b,i)=>`<li><span class="who">${avatar(b.shop,28)}<span><b>${b.shop}</b> · ${b.what}</span></span>${b.st?`<span class="chip ${b.st==="acc"?"ok":"grey"}">${b.st==="acc"?"Accepted · added to retraining set":"Rejected · diagnosis kept, seller told why"}</span>`:`<div class="acts"><button class="btn" data-b="${i}" data-a="acc">Accept, retrain</button><button class="btn" data-b="${i}" data-a="rej">Reject</button></div>`}</li>`).join("");
+  funnel("fun1",FUN1);funnel("fun2",FUN2);if($("todo").childElementCount)renderTodo();
+}
+$("bq").onclick=e=>{const b=e.target.closest("[data-b]");if(!b)return;const it=BAD[+b.dataset.b];it.st=b.dataset.a;renderLoop();snack(it.st==="acc"?`Accepted. ${it.shop}'s case joins Friday's retraining set.`:`Rejected. ${it.shop} will see why the diagnosis stands.`,()=>{it.st="";renderLoop()})};
+const FB=new Map();
+/* ---- threshold explorer (operator) ---- */
+function renderTh(){
+  const v=+$("thR").value,t=(v-50)/15,lo=t<=1?0:1,f=t<=1?t:t-1;
+  $("thV").textContent=v+"th"+(v===65?" · current":"");
+  const rows=THA.map(([n,a])=>{const m=a[lo].map((x,k)=>Math.round(x+(a[lo+1][k]-x)*f));const read=m[1]<5?["Too strict: almost nobody qualifies","grey"]:m[2]<20?["Weak link to sales → use each seller's own baseline (AI)","bad"]:["Separates well",""];return{n,m,read}});
+  $("tht").innerHTML=rows.map(r=>`<tr><td data-l="Seller level"><b>${r.n}</b></td><td class="r" data-l="Quality LIVEs">${r.m[0]}%</td><td class="r" data-l="Quality sellers">${r.m[1]}%</td><td data-l="GMV per hour gap"><div class="gapbar"><i><b style="width:${Math.min(100,r.m[2]/1.2)}%;background:${r.m[2]<20?"var(--bad)":"var(--brand)"}"></b></i><b>+${r.m[2]}%</b></div></td><td data-l="Read"><span class="chip ${r.read[1]}" style="white-space:normal">${r.read[0]}</span></td></tr>`).join("");
+  const good=rows.filter(r=>!r.read[1]).map(r=>r.n);
+  $("thAi").innerHTML=`<strong>AI read:</strong> ${v<60?"A low bar lets many LIVEs qualify, but the sales gap narrows, so the badge means less.":v>70?"A high bar sharpens the sales gap, but too few sellers can reach it to stay motivated.":"The current bar balances reach and signal for "+join(good)+"."} At every bar, Level 4–5 Quality LIVEs sell only a little more than the rest, so one shared bar does not fit that level. There, AI compares each seller with their own best LIVEs instead. Re-run this check for each industry before changing the bar.`;
+}
+$("thR").oninput=renderTh;
+
+function toast(on){const d=D();$("tSub").textContent=d.live+" · "+d.date.split(" · ")[2]+" · score "+d.score;$("toast").hidden=!on}
+function go(v,showToast){
+  if(!["seller","live","operator"].includes(v))v="seller";
+  const o=v==="operator";$("vDiag").hidden=v!=="seller";$("vLive").hidden=v!=="live";$("ops").hidden=!o;$("prof").hidden=o;document.querySelectorAll("#nav [data-mode]").forEach(g=>g.hidden=(g.dataset.mode==="ops")!==o);if(o)$("avatar").textContent="OP";else $("avatar").innerHTML=`<img src="img/avatars/sm/${key==="home"?"pintar-home":"garis-menswear"}.jpg" alt="">`;
+  document.querySelectorAll("#nav [data-v]").forEach(b=>{if(b.dataset.v===v&&(v!=="operator"||b.dataset.j==="opstop"))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});document.querySelector("[data-sub=seller]").hidden=v!=="seller";
+  $("vSeller").setAttribute("aria-pressed",!o);$("vOps").setAttribute("aria-pressed",o);
+  if(v!=="live")lvStop();
+  if(v==="seller"){renderSeller();toast(showToast)}else if(v==="live"){renderLive();toast(false)}else{renderOps();restoreTips();renderLoop();renderTh();toast(false);if(!seen("operator"))setTimeout(()=>{if(curView()==="operator"&&!dlg.open&&!TU)tourStart("operator")},500)}
+  if(location.hash!=="#"+v)history.replaceState(null,"","#"+v);
+  window.scrollTo(0,0);
+}
+const curView=()=>location.hash==="#operator"?"operator":location.hash==="#live"?"live":"seller";
+$("vSeller").onclick=()=>go("seller",false);
+$("vOps").onclick=()=>go("operator",false);
+$("prof").onchange=e=>{key=e.target.value;ff=null;sel=Object.keys(D().moments).map(Number).find(i=>D().moments[i].k==="bad");lvI=0;const v=curView();go(v==="live"?"live":"seller",v!=="live")};
+$("strip").onclick=e=>{const b=e.target.closest("button");if(b)pick(+b.dataset.i)};
+$("recs").onclick=e=>{const f=e.target.closest(".vs .frm.zoom");if(f){openLB(+f.closest(".rec").dataset.r);return}const b=e.target.closest(".lnk[data-s]");if(b){pick(+b.dataset.s);$("detail").scrollIntoView({behavior:"smooth",block:"center"})}};
+document.querySelectorAll(".tabs [data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;renderScript()});
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(D().script[lang]);snack("Opening script copied. Paste it into your LIVE notes.")}catch(e){snack("Couldn't copy. Select the text and copy it instead.")}};
+$("tGo").onclick=()=>{toast(false);const c=$("scoreCard");c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");if(!seen("seller"))setTimeout(()=>tourStart("seller"),700)};
+$("tX").onclick=()=>toast(false);
+window.addEventListener("hashchange",()=>go(curView(),false));
+go(curView(),curView()==="seller");
+
+}
+</script>
+</body>
+</html>
