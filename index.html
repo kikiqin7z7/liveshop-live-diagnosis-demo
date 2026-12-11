@@ -228,7 +228,12 @@ tr.go:hover td{background:var(--bg)}
 .verdict .row{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:6px}
 .hist{display:flex;gap:6px;margin:8px 0 6px;align-items:flex-end}
 .hist i{width:30px;height:30px;border-radius:8px;background:var(--line);display:grid;place-items:center;font:normal 600 12px Inter,sans-serif;color:var(--muted)}
-.hist i.q{background:var(--good);color:#fff}
+.hist i.ok{background:var(--good);color:#fff}
+.hleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin:2px 0 4px}
+.hleg span{display:inline-flex;align-items:center;gap:6px}
+.hleg i{width:14px;height:14px;border-radius:4px;background:var(--line);display:inline-grid;place-items:center;font:normal 700 9px Inter,sans-serif;color:#fff}
+.hleg i.ok{background:var(--good)}
+.hleg i.cur{background:none;outline:2px solid var(--ink);outline-offset:-2px}
 .hist i.cur{outline:2px solid var(--ink);outline-offset:2px}
 .tiers{display:grid;gap:6px;margin-top:8px}
 .tiers div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:14px}
@@ -439,6 +444,38 @@ tr.go:hover .sn{color:var(--brand)}
 .ctl .rng input[type=range]{width:100%;margin:0;min-height:26px}
 .marks i{cursor:default}
 .okp.wait{color:var(--muted);background:var(--panel)}
+/* declutter pass: roomier cards, video-led fixes */
+.card{padding:22px}
+.sec{margin-top:24px}
+.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:20px}
+.todo{margin-bottom:20px}
+.ostat{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px;font-size:14px;color:var(--muted)}
+.ostat b{color:var(--ink);font:700 18px/1 "Inter Tight",sans-serif;margin-right:4px}
+.ostat em{font-style:normal;font-weight:600;font-size:13px}
+.vsum .qrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.vsum .qrow div{background:var(--panel);border-radius:10px;padding:10px 12px;display:grid;gap:2px;font-size:13.5px;color:var(--muted)}
+.vsum .qrow b{font:700 22px/1.1 "Inter Tight",sans-serif;color:var(--ink)}
+.vsum .qrow b.dn{color:var(--bad)}
+.qhist{display:flex;align-items:center;gap:8px 14px;margin-top:14px;flex-wrap:wrap}
+.qhist .hist{margin:0}
+.qhist .meta{margin:0;flex:1 1 240px;font-size:13.5px}
+.fx3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:16px}
+.fxc{display:grid;gap:14px;align-content:start;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.fxv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fxt{display:grid;gap:8px;align-content:start}
+.fxh{display:flex;gap:10px;align-items:flex-start}
+.fxh .rk{grid-row:auto;font-size:26px}
+.fxh h3{font-size:16px;line-height:1.3}
+.fxt p{margin:0;font-size:14px;line-height:1.55}
+.fxt .lnk{justify-self:start;min-height:28px;padding:0}
+.fxt details summary{cursor:pointer;color:var(--muted);font-size:13.5px}
+.apg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;margin-top:14px}
+.apg h3{margin-bottom:8px}
+#qcard .qc,#thcard .stack{margin-top:14px}
+@media(max-width:1100px){.fx3{grid-template-columns:minmax(0,1fr)}.fxc{grid-template-columns:minmax(0,260px) minmax(0,1fr);align-items:start}}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.apg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fxc{grid-template-columns:minmax(0,1fr)}.card{padding:16px}.sec{margin-top:18px}}
 </style>
 </head>
 <body>
@@ -468,7 +505,7 @@ tr.go:hover .sn{color:var(--brand)}
     <div class="grp">LIVE</div>
     <button class="it" data-v="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>LIVE coach<i class="dotn" title="On air"></i></button>
     <button class="it" data-v="seller" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>LIVE diagnosis</button>
-    <div class="sub" data-sub="seller"><button data-j="ovcard">Overview</button><button data-j="qcard">Quality LIVE check</button><button data-j="tlcard">Key moments</button><button data-j="fxcard">Fixes and action pack</button></div>
+    <div class="sub" data-sub="seller"><button data-j="ovcard">Overview</button><button data-j="fxcard">Fix these 3</button><button data-j="tlcard">Key moments</button><button data-j="apcard">Action pack</button><button data-j="qcard">All 10 factors</button></div>
   </div>
   <div data-mode="ops" hidden>
     <div class="grp">Merchant growth</div>
@@ -554,46 +591,24 @@ tr.go:hover .sn{color:var(--brand)}
       <div class="big num" id="score"></div>
       <div class="track"><b id="sb"></b><i id="sp" title="Peer average"></i></div>
       <div class="cmp" id="cmp"></div>
-      <button class="qbadge" id="qBadge"></button>
     </div>
-    <div class="card" id="t3card">
-      <div class="head" style="margin-bottom:0;align-items:baseline"><h2>Fix these 3 first</h2><span class="meta" style="margin:0;font-size:13px">Ranked by estimated GMV lift<button class="qm" data-g="lift" aria-label="What does this mean?">?</button></span></div>
-      <ol class="top3" id="top3"></ol>
+    <div class="card" id="qsum">
+      <div class="head" style="margin-bottom:0;align-items:center"><h2>Does this LIVE count?<button class="qm" data-g="quality" aria-label="What does this mean?">?</button></h2><span class="chip" id="qChip"></span></div>
+      <div id="verdict"></div>
+      <div class="qhist"><div class="hist" id="hist"></div><div class="meta" id="histT"></div></div>
+      <button class="lnk" id="qMore" style="min-height:32px;padding:0;margin-top:4px">See all 10 factors →</button>
     </div>
   </section>
-  <details class="card sec bd" id="bdcard">
-    <summary><span><b>Score breakdown</b> <span class="meta">· five dimensions and key metrics vs peers</span></span><span class="meta" id="bdHint" style="margin:0 0 0 auto;font-size:13.5px"></span></summary>
-    <div class="bdg">
-      <div>
-        <h3>Five dimensions</h3>
-        <div class="legend" style="margin-top:6px"><span style="--c:var(--brand)">This LIVE</span><span style="--c:var(--peer)">Peer average</span></div>
-        <div class="fig" style="margin-top:18px"><svg id="radar" role="img" aria-label="Radar chart of five dimension scores"></svg></div>
-      </div>
-      <div>
-        <h3>Key metrics vs peers</h3>
-        <table class="stack" style="margin-top:8px"><thead><tr><th>Metric</th><th class="r">This LIVE</th><th class="r">Peer avg</th></tr></thead><tbody id="mt"></tbody></table>
-      </div>
-    </div>
-  </details>
 
-  <section class="card sec" id="qcard">
-    <div class="head" style="margin-bottom:4px;align-items:flex-start">
-      <div><h2>Quality LIVE check<button class="qm" data-g="quality" aria-label="What does this mean?">?</button></h2><div class="meta" style="margin-top:2px">The 10 factors most linked to GMV per hour for <b id="qBench"></b>, ranked. Most bars are what the top 35% of those sellers reach; some are a ceiling (≤) or a healthy range, where too much hurts too. Tap a factor to see it on the timeline.</div><div class="meta" style="margin-top:4px;font-size:13px">Requirement grade<button class="qm" data-g="grade" aria-label="What does this mean?">?</button>: <span class="lvtag B">Basic</span> fix on the spot · <span class="lvtag">Good</span> needs practice · <span class="lvtag A">Advanced</span> optional extra</div></div>
-      <span class="chip" id="qChip"></span>
-    </div>
-    <div class="qc">
-      <table class="qt"><thead><tr><th>#</th><th>Factor</th><th class="r">This LIVE</th><th class="r">Bar<button class="qm" data-g="bar" aria-label="What does this mean?">?</button></th><th class="r">Met</th></tr></thead><tbody id="qt"></tbody></table>
-      <div style="display:grid;gap:14px;align-content:start">
-        <div class="verdict" id="verdict"></div>
-        <div><h3>Quality seller status<button class="qm" data-g="qseller" aria-label="What does this mean?">?</button></h3><div class="hist" id="hist"></div><div class="meta" id="histT" style="font-size:14px"></div></div>
-        <div><h3>What we check at each level</h3><div class="tiers" id="tiers"></div></div>
-      </div>
-    </div>
+  <section class="card sec" id="fxcard">
+    <h2>Fix these 3 first, in your own LIVE</h2>
+    <div class="meta" style="margin-top:4px">Ranked by estimated GMV lift for <span id="recFor"></span>. Tap your clip to watch the moment.</div>
+    <div class="fx3" id="recs"></div>
   </section>
 
   <section class="card sec" id="tlcard">
     <div class="head" style="margin-bottom:8px;align-items:center">
-      <div><h2>Key moments in your LIVE</h2><div class="meta" style="margin-top:2px">AI cut the replay into 5-minute slices<button class="qm" data-g="slice" aria-label="What does this mean?">?</button> and checked <span id="fN"></span> factors in each. Tap a moment to open it full size.</div></div>
+      <div><h2>Key moments in your LIVE</h2><div class="meta" style="margin-top:4px">Every 5-minute slice<button class="qm" data-g="slice" aria-label="What does this mean?">?</button>, checked on <span id="fN"></span> factors. Tap a moment to open it.</div></div>
       <button class="btn" id="toLive"></button>
     </div>
     <div class="moments" id="moments"></div>
@@ -613,38 +628,56 @@ tr.go:hover .sn{color:var(--brand)}
     </div>
   </section>
 
-  <section class="two sec" id="fxcard">
-    <div class="card">
-      <h2>How to fix them, with top-seller examples</h2>
-      <div class="meta" style="margin:2px 0 4px">Ranked by estimated GMV lift for <span id="recFor"></span></div>
-      <div id="recs"></div>
-    </div>
-    <div class="card">
-      <h2>Next LIVE action pack</h2>
-      <h3 style="margin-top:14px">Opening script, first 30 seconds</h3>
-      <div class="tabs" role="group" aria-label="Script language"><button data-l="en" aria-pressed="true">English</button><button data-l="id" aria-pressed="false">Bahasa Indonesia</button><button class="btn" id="copy" style="margin-left:auto">Copy</button></div>
-      <pre class="script" id="script"></pre>
-      <div style="display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;justify-content:space-between;margin-top:16px"><h3>Before you go live</h3><button class="lnk" id="preBtn2" style="min-height:32px;padding:0">Open the pre-LIVE check →</button></div>
-      <ul class="ck" id="ck"></ul>
-      <h3 style="margin-top:14px">We will track next time</h3>
-      <div class="trk" id="trk"></div>
+  <section class="card sec" id="apcard">
+    <div class="head" style="margin-bottom:0;align-items:baseline"><h2>Next LIVE action pack</h2><button class="lnk" id="preBtn2" style="min-height:32px;padding:0">Open the pre-LIVE check →</button></div>
+    <div class="apg">
+      <div>
+        <h3>Opening script, first 30 seconds</h3>
+        <div class="tabs" role="group" aria-label="Script language"><button data-l="en" aria-pressed="true">English</button><button data-l="id" aria-pressed="false">Bahasa Indonesia</button><button class="btn" id="copy" style="margin-left:auto">Copy</button></div>
+        <pre class="script" id="script"></pre>
+      </div>
+      <div>
+        <h3>Before you go live</h3>
+        <ul class="ck" id="ck"></ul>
+        <h3 style="margin-top:18px">We will track next time</h3>
+        <div class="trk" id="trk"></div>
+      </div>
     </div>
   </section>
+
+  <details class="card sec bd" id="qcard">
+    <summary><span><b>All 10 Quality LIVE factors</b> <span class="meta">· the full check behind "Does this LIVE count?"</span></span></summary>
+    <div class="meta" style="margin-top:12px">The 10 factors most linked to GMV per hour for <b id="qBench"></b>. Most bars are what the top 35% of those sellers reach. Tap a factor to see it on the timeline.</div>
+    <div class="meta" style="margin-top:4px;font-size:13px">Requirement grade<button class="qm" data-g="grade" aria-label="What does this mean?">?</button>: <span class="lvtag B">Basic</span> fix on the spot · <span class="lvtag">Good</span> needs practice · <span class="lvtag A">Advanced</span> optional extra</div>
+    <div class="qc">
+      <table class="qt"><thead><tr><th>#</th><th>Factor</th><th class="r">This LIVE</th><th class="r">Bar<button class="qm" data-g="bar" aria-label="What does this mean?">?</button></th><th class="r">Met</th></tr></thead><tbody id="qt"></tbody></table>
+      <div><h3>What we check at each level</h3><div class="tiers" id="tiers"></div></div>
+    </div>
+  </details>
+
+  <details class="card sec bd" id="bdcard">
+    <summary><span><b>Score breakdown</b> <span class="meta">· five dimensions and key metrics vs peers</span></span><span class="meta" id="bdHint" style="margin:0 0 0 auto;font-size:13.5px"></span></summary>
+    <div class="bdg">
+      <div>
+        <h3>Five dimensions</h3>
+        <div class="legend" style="margin-top:6px"><span style="--c:var(--brand)">This LIVE</span><span style="--c:var(--peer)">Peer average</span></div>
+        <div class="fig" style="margin-top:18px"><svg id="radar" role="img" aria-label="Radar chart of five dimension scores"></svg></div>
+      </div>
+      <div>
+        <h3>Key metrics vs peers</h3>
+        <table class="stack" style="margin-top:8px"><thead><tr><th>Metric</th><th class="r">This LIVE</th><th class="r">Peer avg</th></tr></thead><tbody id="mt"></tbody></table>
+      </div>
+    </div>
+  </details>
   <p class="foot">Course prototype with sample data. LiveShop and all sellers are fictional, and every figure is illustrative. <button class="lnk" data-about>About this data</button></p>
 </main>
 
 <main class="wrap" id="ops" hidden><span id="opstop"></span>
   <div class="head">
-    <div><span class="chip grey">Merchant growth operator · Jakarta</span><h1 style="margin-top:8px">6 sellers need a 1:1 this week</h1><div class="meta">AI checks every LIVE against the Quality LIVE standard for each seller's level and industry, so you only step in where it matters.</div></div>
+    <div><span class="chip grey">Merchant growth operator · Jakarta</span><h1 style="margin-top:8px">6 sellers need a 1:1 this week</h1><div class="meta">AI checks every LIVE against the Quality LIVE standard for each seller's level and industry, so you only step in where it matters.</div>
+    <div class="ostat"><span><b>48</b> sellers</span><span><b>131</b> LIVEs diagnosed, last 7 days</span><span><b>21%</b> Quality LIVE rate <em class="up">+3 pts</em></span><span><b>9</b> Quality sellers</span></div></div>
   </div>
   <div class="todo" id="todo" aria-label="To do this week"></div>
-  <div class="kpis">
-    <div class="card"><div class="num">48</div><p>Sellers in your portfolio</p></div>
-    <div class="card"><div class="num">131</div><p>LIVEs diagnosed, last 7 days</p></div>
-    <div class="card"><div class="num">21% <small class="up" style="font-size:15px">+3 pts</small></div><p>Quality LIVE rate vs last week</p></div>
-    <div class="card"><div class="num">9</div><p>Quality sellers (Quality LIVEs more than half the time)</p></div>
-    <div class="card"><div class="num dn">6</div><p>Sellers flagged for a 1:1</p></div>
-  </div>
   <section class="card" id="selcard">
     <div class="head" style="margin-bottom:6px;align-items:center"><h2>Your sellers</h2><div class="filters" role="group" aria-label="Filter"><button class="btn" data-f="all" aria-pressed="true">All<small id="fA"></small></button><button class="btn" data-f="flag" aria-pressed="false">Needs 1:1<small id="fF"></small></button></div></div>
     <div class="scroll"><table class="stack ot"><thead><tr><th>Seller</th><th>Score · vs last</th><th>Quality LIVEs<button class="qm" data-g="qlives" aria-label="What does this mean?">?</button></th><th>Weakest factor</th><th>Status</th><th></th></tr></thead><tbody id="ot"></tbody></table></div>
@@ -682,14 +715,15 @@ tr.go:hover .sn{color:var(--brand)}
       <div class="hold"><div><b>21% <small class="up" style="font-size:14px">vs 15%</small></b>Quality LIVE rate, coached vs holdout</div><div><b class="up">+9%</b>GMV per hour, coached vs holdout</div></div>
     </div>
   </section>
-  <section class="card sec" id="thcard">
-    <div class="head" style="margin-bottom:6px;align-items:flex-end">
-      <div><h2>Where should the Quality bar sit?</h2><div class="meta" style="margin-top:2px;max-width:640px">Each factor's bar is a percentile<button class="qm" data-g="pctl" aria-label="What does this mean?">?</button> of peers at the same level. Move it to see how many LIVEs qualify, and whether Quality LIVEs really sell more. Re-scored on 30 days of simulated LIVEs.</div></div>
+  <details class="card sec bd" id="thcard">
+    <summary><span><b>Where should the Quality bar sit?</b> <span class="meta">· advanced: test a stricter or looser bar</span></span></summary>
+    <div class="head" style="margin:12px 0 6px;align-items:flex-end">
+      <div class="meta" style="margin:0;max-width:640px">Each factor's bar is a percentile<button class="qm" data-g="pctl" aria-label="What does this mean?">?</button> of peers at the same level. Move it to see how many LIVEs qualify, and whether Quality LIVEs really sell more. Re-scored on 30 days of simulated LIVEs.</div>
       <div class="pct"><label for="thR" style="font-size:14px">Bar at the</label><input type="range" id="thR" min="50" max="80" step="5" value="65"><b class="num" id="thV" style="font-size:20px;min-width:7em"></b></div>
     </div>
     <table class="stack"><thead><tr><th>Seller level</th><th class="r">Quality LIVEs</th><th class="r">Quality sellers</th><th style="min-width:180px">GMV per hour, Quality vs other LIVEs</th><th>Read</th></tr></thead><tbody id="tht"></tbody></table>
     <div class="ai" id="thAi"></div>
-  </section>
+  </details>
   <p class="foot">Course prototype with sample data. LiveShop and all sellers are fictional, and every figure is illustrative. <button class="lnk" data-about>About this data</button></p>
 </main>
 
@@ -849,14 +883,12 @@ function renderQ(){
   const row=f=>`<tr class="${ff===f.si&&f.k==="s"?"on":""}"><td class="rn" data-l="Rank">${f.i+1}</td><td data-l="Factor">${f.k==="s"?`<button class="fx" data-x="${f.si}">${f.n}</button>`:`${f.n} <small>(whole LIVE)</small>`}${qm("f:"+f.s)}${lvt(f.lv)}</td><td class="r" data-l="This LIVE"><b class="${f.pass?"":"dn"}">${f.val}</b></td><td class="r" data-l="Bar">${f.bar}</td><td class="r" data-l="Met"><span class="mk ${f.pass?"p":""}" role="img" aria-label="${f.pass?"met":"missed"}">${f.pass?"✓":"✕"}</span></td></tr>`;
   const supTxt=d.rule.sup?`meet at least ${d.rule.sup}`:`must meet ${join(d.rule.req.map(i=>String(i+1)))}`;
   $("qt").innerHTML=`<tr class="grp"><td colspan="5">Core · must meet all ${Q.core.length}${qm("core")}</td></tr>`+Q.core.map(row).join("")+`<tr class="grp"><td colspan="5">Supporting · ${supTxt}</td></tr>`+Q.sup.map(row).join("");
-  $("verdict").className="verdict"+(Q.ok?" ok":"");
-  $("verdict").innerHTML=`<h3>${Q.ok?"This was a Quality LIVE":"Not yet a Quality LIVE"}</h3><div class="meta" style="margin-top:2px;font-size:13px">Rule for ${d.bench}: ${d.rule.txt.toLowerCase()}.</div>
-  <div class="row"><span>Core factors met</span><b class="${Q.cm<Q.core.length?"dn":"up"}">${Q.cm} of ${Q.core.length}</b></div>
-  <div class="row"><span>Supporting factors met</span><b>${Q.sm} of ${Q.sup.length}</b></div>
-  ${Q.ok?"":`<div class="ai"><strong>To qualify next time:</strong> ${Q.next}.</div>`}`;
+  $("verdict").className="vsum"+(Q.ok?" ok":"");
+  $("verdict").innerHTML=`<div class="qrow"><div><span>Core factors met</span><b class="${Q.cm<Q.core.length?"dn":"up"}">${Q.cm} of ${Q.core.length}</b></div><div><span>Supporting factors met</span><b>${Q.sm} of ${Q.sup.length}</b></div></div>
+  ${Q.ok?`<div class="ai"><strong>Counts.</strong> This LIVE met the Quality standard for ${d.bench}.</div>`:`<div class="ai"><strong>To count next time:</strong> ${Q.next}.</div>`}`;
   const h=d.hist,qn=h.filter(Boolean).length;
-  $("hist").innerHTML=h.map((x,i)=>`<i class="${x?"q":""} ${i===h.length-1?"cur":""}" title="${i===h.length-1?"This LIVE":"Earlier LIVE"}: ${x?"Quality":"not Quality"}">${x?"✓":""}</i>`).join("")+`<span class="meta" style="font-size:12px;margin:0 0 6px 6px">← this LIVE</span>`;
-  $("histT").textContent=`${qn} of your last ${h.length} LIVEs ${qn===1?"was a":"were"} Quality LIVE${qn===1?"":"s"}. More than half makes you a Quality seller, which unlocks LIVE traffic support and your Level-up tasks.`;
+  $("hist").innerHTML=h.map((x,i)=>`<i class="${x?"ok":""} ${i===h.length-1?"cur":""}" title="${i===h.length-1?"This LIVE":"Earlier LIVE"}: ${x?"Quality":"not Quality"}">${x?"✓":""}</i>`).join("");
+  $("histT").innerHTML=`<b style="color:var(--ink)">Quality seller${qm("qseller")}</b> ${qn} of your last ${h.length} LIVEs counted (outlined = this LIVE). More than half unlocks LIVE traffic support.`;
   $("tiers").innerHTML=TIERS.map((t,i)=>`<div class="${i===d.tier?"on":""}"><b>${t[0]} · ${t[1]}${i===d.tier?" <span class=\"chip\" style=\"margin-left:6px\">You</span>":""}</b><span>${t[2]}</span><span style="color:var(--ink);margin-top:2px;display:block">${t[3]}</span></div>`).join("")+`<div class="meta" style="font-size:12.5px">Higher levels have fewer Quality LIVEs to learn from, so the rule loosens.</div>`;
 }
 function stripColor(s){if(ff!==null)return s[ff]==="p"?"var(--good)":"var(--bad)";return col(rate(s))}
@@ -883,9 +915,7 @@ function renderSeller(){
   $("score").innerHTML=d.score+"<small> /100</small>";
   $("sb").style.width=d.score+"%";$("sp").style.left=d.peer+"%";
   $("cmp").innerHTML=`<div><span>Peer average</span><b>${d.peer}</b></div><div><span>${d.nextL}</span><b>${d.next}</b></div><div><span>Gap to peers</span><b class="dn">${d.score-d.peer}</b></div>`;
-  {const Q=evalQ(d);$("qBadge").innerHTML=`<span class="mk ${Q.ok?"p":""}" aria-hidden="true">${Q.ok?"✓":"✕"}</span><span>${Q.ok?"Quality LIVE":"Not yet a Quality LIVE"} · ${Q.cm} of ${Q.core.length} core factors met</span><em>See why →</em>`}
   {const w=d.dims.map(x=>({n:x[0],v:x[1],p:x[2],g:x[2]-x[1]})).sort((a,b)=>b.g-a.g)[0];$("bdHint").innerHTML=`Weakest: <b style="color:var(--ink)">${w.n}</b> ${w.v} vs peers ${w.p}`}
-  $("top3").innerHTML=d.recs.map((r,i)=>`<li><span class="rk">${i+1}</span><div><h3>${r.t}</h3><div class="cs"><span class="chip">est. GMV ${r.u}</span>${chan(r.fx)}</div><p>${r.why.split(/(?<=\.)\s/)[0]}</p></div><button class="thb" data-lb="${r.s}" aria-label="Open your moment at ${tm(r.s*5)}">${srcAt(r.s)?`<img src="${srcAt(r.s)}" alt="">`:""}See it at ${tm(r.s*5)}</button></li>`).join("");
   $("mt").innerHTML=d.metrics.map(m=>`<tr><td data-l="Metric">${m[0]}</td><td class="r ${m[3]?"up":"dn"}" data-l="This LIVE">${m[1]}</td><td class="r" data-l="Peer avg">${m[2]}</td></tr>`).join("");
   $("fN").textContent=SF().length;$("recFor").textContent=d.tag+" sellers";
   {const N=nudges(d);$("toLive").textContent=`In-LIVE nudges: ${N.length} sent, ${N.filter(n=>n.fixed).length} acted on →`}
@@ -893,10 +923,12 @@ function renderSeller(){
   $("ticks").innerHTML=["0h","15m","30m","45m","1h","1h15","1h30","1h45"].map(m=>`<span>${m}</span>`).join("");
   const M=MEDIA[key];
   $("moments").innerHTML=Object.entries(d.moments).map(([i,m])=>{i=+i;return `<button class="mo" data-s="${i}" aria-pressed="${i===sel}">${frame(srcAt(i),{ph:"Replay frame",tc:tm(i*5),box:M.box[i]||[],cls:m.k})}<span class="t"><em class="dot ${m.k}"></em>${m.t}</span></button>`}).join("");
-  $("recs").innerHTML=d.recs.map((r,i)=>{const g=M.good[i]||{};return `<div class="rec" data-r="${r.s}"><div class="rk">${i+1}</div><div style="display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center"><h3>${r.t}</h3><span class="chip">est. GMV ${r.u}</span><span class="chip grey">${r.fx}</span>${chan(r.fx)}</div>
-  <div class="vs">${frame(srcAt(r.s),{ph:"Your LIVE",tc:tm(r.s*5),box:M.box[r.s]||[],cap:"Your LIVE",cls:"bad zoom"})}${frame(g.img,{ph:"Top seller example",cap:g.cap||"Top seller",cls:"good"})}
-  <div class="vtx"><p style="margin-top:0">${r.how}</p><button class="lnk" data-s="${r.s}">See your slice at ${tm(r.s*5)} →</button>
-  <details><summary>Why this matters</summary><p>${r.why}</p><div class="ex">${r.ex}</div></details></div></div></div>`}).join("");
+  $("recs").innerHTML=d.recs.map((r,i)=>{const g=M.good[i]||{};return `<article class="fxc" data-r="${r.s}">
+  <div class="fxv">${frame(srcAt(r.s),{ph:"Your LIVE",tc:tm(r.s*5),box:M.box[r.s]||[],cap:"Your LIVE",cls:"bad zoom"})}${frame(g.img,{ph:"Top seller example",cap:g.cap||"Top seller",cls:"good"})}</div>
+  <div class="fxt"><div class="fxh"><span class="rk">${i+1}</span><h3>${r.t}</h3></div>
+  <div><span class="chip">est. GMV ${r.u}</span></div>
+  <p>${r.how}</p><button class="lnk" data-s="${r.s}">See it on your timeline →</button>
+  <details><summary>Why this matters</summary><p>${r.why}</p><div class="ex">${r.ex}</div></details></div></article>`}).join("");
   $("ck").innerHTML=d.check.map((c,i)=>`<li><label><input type="checkbox" data-pc="${i}" ${preS().ck.has(i)?"checked":""}>${c}</label></li>`).join("");
   $("trk").innerHTML=d.track.map(t=>`<div><span>${t[0]}</span><b style="white-space:nowrap">${t[1]}</b></div>`).join("");
   renderScript();renderDetail();drawRadar();drawTL();
@@ -949,8 +981,7 @@ function drawTL(){
 }
 function pick(i){sel=i;document.querySelectorAll("#strip button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.i===i));document.querySelectorAll("#moments .mo").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.s===i));renderDetail();drawTL()}
 $("moments").onclick=e=>{const b=e.target.closest(".mo");if(b)openLB(+b.dataset.s)};
-$("top3").onclick=e=>{const b=e.target.closest("[data-lb]");if(b)openLB(+b.dataset.lb)};
-$("qBadge").onclick=()=>jump("qcard");
+$("qMore").onclick=()=>jump("qcard");
 $("qt").onclick=e=>{const b=e.target.closest(".fx");if(!b)return;const x=+b.dataset.x;setFocus(ff===x?null:x);if(ff!==null){const i=D().slices.findIndex(s=>s[x]==="f");if(i>=0)pick(i);$("strip").scrollIntoView({behavior:"smooth",block:"center"})}};
 const ro1=new ResizeObserver(()=>{drawRadar();drawTL()});ro1.observe(sr);ro1.observe(st);
 
@@ -1128,7 +1159,8 @@ function openDrw(n){drN=n;
     <div class="dk"><div><span>Last LIVE score</span><b class="num" style="color:${scol(o[2])}">${o[2]}</b><em class="${o[3]<0?"dn":"up"}">${o[3]>0?"+":""}${o[3]} vs the LIVE before</em></div><div><span>Quality LIVEs, last 30 days${qm("qlives")}</span><b class="num">${qn} of ${q.length}</b><em>${qn*2>q.length?"Quality seller":"Needs more than half"}</em></div></div>
     <div class="meta" style="font-size:13px;margin-top:8px">Last LIVE: ${R.last}</div>
     <h3>Score and Quality LIVEs, oldest to newest</h3>${spark(R.tr)}
-    <div class="hist" style="justify-content:space-between;padding:0 0 0 0" aria-label="${qn} of ${q.length} were Quality LIVEs">${q.map((x,i)=>`<i class="${x?"q":""} ${i===q.length-1?"cur":""}" title="${x?"Quality LIVE":"Not a Quality LIVE"}">${x?"✓":""}</i>`).join("")}</div>
+    <div class="hist" style="justify-content:space-between;padding:0 0 0 0" aria-label="${qn} of ${q.length} were Quality LIVEs">${q.map((x,i)=>`<i class="${x?"ok":""} ${i===q.length-1?"cur":""}" title="${x?"Quality LIVE":"Not a Quality LIVE"}">${x?"✓":""}</i>`).join("")}</div>
+    <div class="hleg"><span><i class="ok">✓</i>Quality LIVE</span><span><i></i>Not a Quality LIVE</span><span><i class="cur"></i>Last LIVE</span></div>
     <h3>Missed most in the last LIVE</h3>
     <table class="mini"><thead><tr><th>Factor</th><th class="r">This LIVE</th><th class="r">Bar</th></tr></thead><tbody>${miss.map(m=>`<tr><td>${m[0]}</td><td class="r dn"><b>${m[1]}</b></td><td class="r" style="white-space:nowrap">${m[2]}</td></tr>`).join("")}</tbody></table>
     <h3>Coaching history</h3>
@@ -1189,15 +1221,16 @@ function openAbout(){openDlg("about",`<div class="dh"><h2 id="dlgT">About this d
 document.addEventListener("click",e=>{if(e.target.closest("[data-about]"))openAbout()});
 
 /* ---- guided tour ---- */
-const TOUR={seller:[["#scoreCard","Your score, and whether it counts","The score tracks progress against peers. The badge underneath says whether this LIVE met the Quality standard, which is what unlocks traffic support."],
- ["#t3card","Start with these 3 fixes","Ranked by how much each change helped similar sellers. Tap a thumbnail to see the exact moment in your LIVE."],
+const TOUR={seller:[["#scoreCard","Your score","The score tracks your progress against peers at your level."],
+ ["#qsum","Does this LIVE count?","A LIVE that meets the Quality standard counts. Count in more than half your LIVEs and you unlock traffic support."],
+ ["#fxcard","Start with these 3 fixes","Each fix shows the moment in your own LIVE next to a top seller doing it right. Tap your clip to watch it."],
  ["#scoreCard .qm","Not sure what something means?","Tap any ? for a plain explanation. Every factor has one, with a quick fix."],
  ["#moments","Your key moments","AI marks the slices that moved viewers and sales. Tap one to open it full size next to a top-seller example."],
  ["#nav [data-v=live]","Before and during your next LIVE","LIVE coach runs a 2-minute pre-LIVE check, then nudges you only when a basic slips."]],
  operator:[["#ot tr","Click a seller for the full picture","Score trend, Quality LIVEs, what they miss most and your coaching history, in one panel."],
  ["#ot .tip","Send an AI-drafted tip","AI writes it from the seller's weakest factor. Pick the channel, language and tone, and edit before sending."],
  ["#loopcard","Is the coach working?","Follow nudges and reports through to Quality LIVEs, and compare with a holdout group that gets no coach."],
- ["#thcard","Tune the Quality bar","Move the bar to see how many LIVEs qualify, and whether Quality LIVEs still sell more."]]};
+ ["#thcard","Tune the Quality bar","Open this to move the bar and see how many LIVEs qualify, and whether Quality LIVEs still sell more."]]};
 let TU=null;
 const seen=v=>{try{return localStorage.getItem("ls-tour-"+v)==="1"}catch(e){return false}};
 function tourStart(v){if(!TOUR[v])return;hidePop();toast(false);if(dlg.open)dlg.close();TU={v,i:0};$("tourbg").hidden=false;tourShow()}
@@ -1289,7 +1322,7 @@ $("lvSnd").onclick=()=>{lvMuted=!lvMuted;const v=vEl();if(v)v.muted=lvMuted;$("l
 $("lvLog").onclick=e=>{const b=e.target.closest("[data-i]");if(b){const i=+b.dataset.i;seekTo(i+noff(i)/300+.002)}};
 document.querySelectorAll("#nav [data-v]").forEach(b=>b.onclick=()=>{const j=b.dataset.j;if(curView()!==b.dataset.v)go(b.dataset.v,false);if(j&&j!=="opstop")jump(j);else window.scrollTo(0,0);if(b.dataset.v==="operator"){document.querySelectorAll("#nav [data-v=operator]").forEach(x=>x===b?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"))}});
 document.querySelectorAll("#nav [data-sub] button").forEach(b=>b.onclick=()=>jump(b.dataset.j));
-function jump(id){const e=$(id);if(!e)return;const top=e.getBoundingClientRect().top+scrollY-(innerWidth<=860?60:72);scrollTo({top,behavior:"smooth"})}
+function jump(id){const e=$(id);if(!e)return;if(e.tagName==="DETAILS")e.open=true;const top=e.getBoundingClientRect().top+scrollY-(innerWidth<=860?60:72);scrollTo({top,behavior:"smooth"})}
 $("toLive").onclick=()=>{const n=nudges(D()).find(n=>n.i===sel);lvI=n?n.i:0;go("live",false)};
 
 
@@ -1331,7 +1364,7 @@ $("vSeller").onclick=()=>go("seller",false);
 $("vOps").onclick=()=>go("operator",false);
 $("prof").onchange=e=>{key=e.target.value;ff=null;sel=Object.keys(D().moments).map(Number).find(i=>D().moments[i].k==="bad");lvI=0;const v=curView();go(v==="live"?"live":"seller",v!=="live")};
 $("strip").onclick=e=>{const b=e.target.closest("button");if(b)pick(+b.dataset.i)};
-$("recs").onclick=e=>{const f=e.target.closest(".vs .frm.zoom");if(f){openLB(+f.closest(".rec").dataset.r);return}const b=e.target.closest(".lnk[data-s]");if(b){pick(+b.dataset.s);$("detail").scrollIntoView({behavior:"smooth",block:"center"})}};
+$("recs").onclick=e=>{const f=e.target.closest(".fxv .frm.zoom");if(f){openLB(+f.closest(".fxc").dataset.r);return}const b=e.target.closest(".lnk[data-s]");if(b){pick(+b.dataset.s);$("detail").scrollIntoView({behavior:"smooth",block:"center"})}};
 document.querySelectorAll(".tabs [data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;renderScript()});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(D().script[lang]);snack("Opening script copied. Paste it into your LIVE notes.")}catch(e){snack("Couldn't copy. Select the text and copy it instead.")}};
 $("tGo").onclick=()=>{toast(false);const c=$("scoreCard");c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash");if(!seen("seller"))setTimeout(()=>tourStart("seller"),700)};
